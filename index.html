@@ -21,7 +21,7 @@ h1{font-size:22px;line-height:1.2;margin:4px 0 4px;font-weight:800}
 .pan{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
 .step{font-size:13px;font-weight:800;color:var(--red);margin:0 0 6px}
 select,input,button{font:inherit;font-size:16px;color:inherit}
-input[type=date]{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+input[type=date],input[type=text]{width:100%;min-height:46px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 button{min-height:46px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 14px;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:1px}
 button:disabled{opacity:.35;cursor:default}
@@ -89,7 +89,9 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 </section>
 
 <section class="pan">
- <div class="who">送る人<b id="whoName">（LINE WORKSの名前が自動で入ります）</b></div>
+ <p class="step">④ 送る人</p>
+ <input type="text" id="who" placeholder="名前（例：水野 剛）" autocomplete="name" maxlength="30">
+ <p class="hint">はじめの1回だけ入れれば、次からは自動で入ります。</p>
  <p class="msg" id="msg" role="status"></p>
  <button class="send redbtn" id="sendBtn">送る</button>
 </section>
@@ -101,12 +103,11 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <button class="dark" id="dlgClose" style="width:100%">閉じる</button>
 </dialog>
 
-<script charset="utf-8" src="https://static.worksmobile.net/static/wm/woff/edge/3.7.4/sdk.js"></script>
 <script>
 /* ===== 設定（準備ができたら入れる） ===== */
 const GAS_URL="https://script.google.com/macros/s/AKfycbyU3r4ZsA-AZmXZdHhN_F7XK-ZmXrbGhCSMxkpX-wpLchIeMHZ3HGMMjs6bSSiErSw1/exec";   // Googleの受け取り口のURL（https://script.google.com/macros/s/…/exec）。空なら試作（送らない）
 const KEY="2uurvwroqwjrbjyn";       // 合言葉（受け取り口のスクリプト プロパティ KEY と同じ文字）
-const WOFF_ID="";   // LINE WORKS で WOFF「現場写真」を登録したときのID。空なら試作（名前は「試作」）
+// 配り方：LANSCOPE のウェブアプリ（ホーム画面のアイコン）。名前は④に1回入れてスマホに覚える（2026-12-16。前の LINE WORKS 版は 控え/）
 /* ====================================== */
 const $=id=>document.getElementById(id);
 
@@ -207,16 +208,10 @@ $("file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f||!targe
   if(shots[target])URL.revokeObjectURL(shots[target].url);shots[target]={file:f,url:URL.createObjectURL(f)};target="";drawSlots();$("msg").textContent="";};
 drawSlots();
 
-// --- 名前：LINE WORKSから開いたら自動で入る ---
-(async function(){
-  if(!WOFF_ID){me={name:"試作",id:""};$("whoName").textContent="試作（LINE WORKSにつなぐ前）";return;}
-  try{
-    if(window.woff){await woff.init({woffId:WOFF_ID});if(woff.isInClient()||woff.isLoggedIn()){const pf=await woff.getProfile();me={name:pf.displayName,id:pf.userId};$("whoName").textContent=me.name;return;}}
-  }catch(err){console.warn(err);}
-  $("whoName").textContent="LINE WORKSから開いてください";
-  $("sendBtn").disabled=true;
-  $("msg").textContent="このページは、LINE WORKS の「現場写真を送る」ボタンから開いたときだけ送れます。";
-})();
+// --- 名前：1回入れたらスマホに覚える ---
+$("who").value=localStorage.getItem("genbaWho")||"";
+me.name=$("who").value.trim();
+$("who").oninput=()=>{me.name=$("who").value.trim();localStorage.setItem("genbaWho",me.name);$("msg").textContent="";};
 
 // 写真を小さくする（長いほう1600ピクセル。印刷にはじゅうぶん）
 function shrink(p){return new Promise((ok,ng)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));
@@ -232,6 +227,7 @@ $("sendBtn").onclick=async()=>{
   if(!jikan)why.push("翌日か昼か");
   if(!$("nendoBox").hidden&&!nendo)why.push("年度（3月だけ）");
   if(!keys.length)why.push("写真");
+  if(!me.name)why.push("送る人の名前");
   if(why.length){$("msg").textContent="まだ入っていません："+why.join("・");return;}
   const kindName=k=>KINDS.find(g=>g.k===k).name;
   const list=keys.map(k=>{const [g,s]=k.split("|");return kindName(g)+" "+s;});
@@ -253,7 +249,7 @@ $("sendBtn").onclick=async()=>{
     $("msg").textContent="";show("<b>送りました。</b>",text);
   }catch(err){
     $("msg").textContent="送れませんでした。電波のいいところで、もう一度「送る」を押してください。（"+err.message+"）";
-  }finally{busy=false;$("sendBtn").disabled=!me.name;}
+  }finally{busy=false;$("sendBtn").disabled=false;}
 };
 $("dlgClose").onclick=()=>$("dlg").close();
 </script>
