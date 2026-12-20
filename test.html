@@ -110,6 +110,8 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <div class="chips jikan row2" id="denshi" style="margin-top:0"></div>
  <p class="hint" id="denshiHint"></p>
  <div id="kanbanBox">
+  <p class="lb">看板の大きさ</p>
+  <div class="chips jikan" id="bsize"></div>
   <p class="lb">会社名</p>
   <div class="chips" id="company"></div>
   <label class="lb m-genba">門扉番号（工具チェックの看板の場所）<input type="text" id="mon" placeholder="例：米原 12" maxlength="30"></label>
@@ -255,6 +257,9 @@ function fullNo(k){if(!k)return "";if(/^\d{8}-/.test(k[0]))return k[0];return (k
 const COMPANIES=["トーカイテック株式会社","新生テクノス株式会社"];
 let denshi=localStorage.getItem("genbaDenshi")!=="0";          // 電子看板 あり（はじめは あり）
 let company=COMPANIES.includes(localStorage.getItem("genbaCompany"))?localStorage.getItem("genbaCompany"):COMPANIES[0];
+// 看板の大きさ（2026-12-21 水野さん「看板小さくできるかな」。はじめは 小）
+const BSCALE={"小":0.65,"中":0.82,"大":1};
+let bsize=BSCALE[localStorage.getItem("genbaBSize")]?localStorage.getItem("genbaBSize"):"小";
 const CORNERS=["右下","左下","左上","右上"],CICON={"右下":"↘","左下":"↙","左上":"↖","右上":"↗"};
 const val=id=>$(id).value.trim();
 function dayText(){const v=$("day").value;if(!v)return "";const [y,m,d]=v.split("-").map(Number);return `${y}年${m}月${d}日`+(jikan==="翌日"?"翌日":"");}
@@ -262,7 +267,7 @@ const JP=(fs,b)=>`${b?700:500} ${fs}px "Noto Sans JP",sans-serif`;
 function fitFont(cx,s,maxW,fs,b){let f=fs;cx.font=JP(f,b);while(f>8&&cx.measureText(s).width>maxW){f-=1;cx.font=JP(f,b);}return f;}
 // ふつうの看板（緑の黒板。項目：中身 の表）
 function listBoard(lines,W,H){
-  const bw=Math.round(W*(W>=H?0.44:0.62)),fs=Math.max(12,Math.round(bw/19)),pad=Math.round(fs*0.45),lw=Math.round(fs*5.6),lh=Math.round(fs*1.32);
+  const bw=Math.round(W*(W>=H?0.44:0.62)*BSCALE[bsize]),fs=Math.max(8,Math.round(bw/19)),pad=Math.round(fs*0.45),lw=Math.round(fs*5.6),lh=Math.round(fs*1.32);
   const c=document.createElement("canvas"),cx=c.getContext("2d");cx.font=JP(fs);
   const wrap=s=>{const out=[];let cur="";for(const ch of String(s||"")){if(cx.measureText(cur+ch).width>bw-lw-pad*2&&cur){out.push(cur);cur=ch;}else cur+=ch;}out.push(cur);return out.slice(0,3);};
   const rows=lines.map(([k,v])=>[k,wrap(v)]);
@@ -277,7 +282,7 @@ function listBoard(lines,W,H){
 }
 // 圧縮看板（安田さんの 圧縮看板.xlsx と同じ形：工事番号／区間／電柱番号・作業責任者／電線種別・接続管種別／会社名。白い紙に黒い字）
 function asshukuBoard(d,W,H){
-  const bw=Math.round(W*(W>=H?0.5:0.7)),fs=Math.max(12,Math.round(bw/17)),lf=Math.round(fs*0.75),lnh=Math.round(fs*1.25),pd=Math.round(fs*0.35);
+  const bw=Math.round(W*(W>=H?0.5:0.7)*BSCALE[bsize]),fs=Math.max(8,Math.round(bw/17)),lf=Math.round(fs*0.75),lnh=Math.round(fs*1.25),pd=Math.round(fs*0.35);
   const cw=[23,40.6,23,40.6].map(x=>x/127.2*bw),cxs=[0,cw[0],cw[0]+cw[1],cw[0]+cw[1]+cw[2],bw];
   const nl=[2,1,2,2,1],rh=nl.map(n=>n*lnh+pd*2),bh=rh.reduce((a,b)=>a+b,0);
   const c=document.createElement("canvas");c.width=bw;c.height=bh;const cx=c.getContext("2d");
@@ -452,6 +457,9 @@ function drawKanban(){
   $("denshiHint").textContent=denshi?(mode==="sekou"?"写真に看板を焼きこみます（元の写真も会社に残ります）。":"工具チェックの写真に看板を焼きこみます（ＩＤカード・ローラーには入りません）。")
     :"写真に看板は入れません。紙の看板を写して撮ってください。";
   $("kanbanBox").hidden=!denshi;
+  const bs=$("bsize");bs.innerHTML="";
+  Object.keys(BSCALE).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",bsize===n);
+    b.onclick=()=>{bsize=n;localStorage.setItem("genbaBSize",n);drawKanban();refresh();};bs.appendChild(b);});
   const co=$("company");co.innerHTML="";
   COMPANIES.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",company===n);
     b.onclick=()=>{company=n;localStorage.setItem("genbaCompany",n);drawKanban();refresh();};co.appendChild(b);});
