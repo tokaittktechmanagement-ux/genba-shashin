@@ -82,7 +82,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 <p class="sub">何の写真かのボタンを押して撮って、送るだけ。<br>会社のパソコンで、いつもの台帳の形にして印刷します。</p>
 
 <div class="chips mode" id="mode">
- <button data-m="genba">ＩＤカード・工具・ローラー</button>
+ <button data-m="genba">工具・ローラー・ＩＤカード</button>
  <button data-m="sekou">施工記録</button>
 </div>
 
@@ -233,9 +233,9 @@ const KOJI=[
 ];
 // 写真の種類（共有フォルダ フォーマット\ＩＤカード　印刷.xls と同じ。1種類＝印刷1枚）
 const KINDS=[
- {k:"id",    name:"ＩＤカード",  slots:["ホルダー収納","ホルダー閉め"]},
  {k:"tool",  name:"工具チェック",slots:["前","後"]},
  {k:"roller",name:"ローラー点検",slots:["始点","中間","終点"]},
+ {k:"id",    name:"ＩＤカード",  slots:["ホルダー収納","ホルダー閉め"]},   // 並びは 工具→ローラー→ＩＤ（2026-12-21 水野さん）
 ];
 
 let me={name:"",id:""}, busy=false;
