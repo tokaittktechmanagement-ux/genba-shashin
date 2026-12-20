@@ -69,6 +69,8 @@ body[data-m=genba] .m-sekou,body[data-m=sekou] .m-genba{display:none!important}
 #zoomBtns button{min-height:50px;font-size:16px}
 .slot .zm{top:4px;left:4px;width:34px;padding:0}
 #bigImg{width:100%;display:block;border-radius:8px}
+#sCat{display:grid;grid-template-columns:1fr 1fr}
+#sCat button{margin:0}
 .pick{margin-top:6px}
 .pick select{width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:min(520px,92vw);padding:16px}
@@ -451,8 +453,9 @@ function setMode(m){mode=m;localStorage.setItem("genbaMode",m);document.body.dat
   [...$("mode").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));$("msg").textContent="";drawKanban();}
 [...$("mode").children].forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
-const CATS=[["sagyo","作業中"],["seika","成果物（施工前・後）"],["kiroku","施工記録（圧縮など）"]];
-const SUBS=["圧縮","重機・運搬車両","一般廃棄物","その他"];
+// 「圧縮」は作業中・成果物と同じ並びのボタン（2026-12-21 水野さん）。送るときは今までどおり 施工記録・圧縮（cat:kiroku, sub:圧縮）
+const CATS=[["sagyo","作業中"],["seika","成果物（施工前・後）"],["asshuku","圧縮"],["kiroku","施工記録（重機・廃棄物）"]];
+const SUBS=["重機・運搬車両","一般廃棄物","その他"];
 const KUKAN=["名古屋～岐阜羽島","岐阜羽島構内","岐阜羽島～米原","米原駅構内","米原～京都"];   // 圧縮看板.xlsx の区間（米原駅構内は 2026-12-21 水野さん）
 const SEKININ=["大橋","藤田","平野","立山","安田","永尾","関戸","岩田","水野","吉野"];   // 圧縮看板.xlsx の圧縮責任者（2026-12-21 水野さん「作業責任者→圧縮責任者」）
 // 電線種別・接続管種別のリスト（令7・令8の圧縮の書類と 圧縮看板.xlsx から。2026-12-21 水野さん「リストからも選べるように」。ふえたらここに足す）
@@ -478,7 +481,7 @@ function drawKanban(){
 
 function chips(id,list,get,set){const el=$(id);el.innerHTML="";list.forEach(([v,lb])=>{const b=document.createElement("button");b.textContent=lb;
   b.setAttribute("aria-pressed",get()===v);b.onclick=()=>{set(v);drawSekou();};el.appendChild(b);});}
-const isAss=()=>sCat==="kiroku"&&sSub==="圧縮";
+const isAss=()=>sCat==="asshuku";
 function drawSekou(){
   chips("sCat",CATS,()=>sCat,v=>{sCat=v;});
   chips("sMaeato",[["施工前","施工前"],["施工後","施工後"]],()=>sMaeato,v=>{sMaeato=v;});
@@ -527,7 +530,7 @@ function addHist(k,v){if(!v)return;const h=hist();h[k]=[v,...(h[k]||[]).filter(x
 drawHist();
 
 function placeText(){return [val("sKm"),val("sPole")].filter(Boolean).join("　");}
-function catName(){return sCat==="sagyo"?"作業中":sCat==="seika"?sMaeato:sSub;}   // 写真帳の見出しのもと
+function catName(){return sCat==="sagyo"?"作業中":sCat==="seika"?sMaeato:sCat==="asshuku"?"圧縮":sSub;}   // 写真帳の見出しのもと
 // 看板の中身（示方書：契約番号・契約件名・施工会社名・施工箇所・対象物の形状など。看板の項目名は 場所・工事内容（2026-12-21 水野さん）。圧縮は 圧縮看板.xlsx の形）
 function sekouSpec(){
   if(isAss())return {type:"asshuku",no:fullNo(koji),kukan:val("sKukan"),pole:val("sPole"),sekinin:val("sSekinin"),densen:[val("sDensen"),val("sDensen2")],kan:[val("sKan"),val("sKan2")],company};
@@ -575,7 +578,7 @@ async function sendSekou(){
   try{
     const photos=[];for(const p of sShots)photos.push(await burn(p,spec));
     const body={key:KEY,mode:"sekou",who:me.name,userId:me.id,kojiNo:koji[0],kojiName:koji[1],gise:koji[2]||"",day:$("day").value,jikan,nendo,
-      km:val("sKm"),pole:val("sPole"),cat:sCat,sub:sCat==="seika"?sMaeato:sCat==="kiroku"?sSub:"",taisho:val("sTaisho"),memo:$("sMemoBox").hidden?"":val("sMemo"),
+      km:val("sKm"),pole:val("sPole"),cat:sCat==="asshuku"?"kiroku":sCat,sub:sCat==="seika"?sMaeato:sCat==="asshuku"?"圧縮":sCat==="kiroku"?sSub:"",taisho:val("sTaisho"),memo:$("sMemoBox").hidden?"":val("sMemo"),
       hon:ass&&sHon?sHon:"",densen:ass?[val("sDensen"),val("sDensen2")].filter(Boolean).join(" "):"",kan:ass?[val("sKan"),val("sKan2")].filter(Boolean).join(" "):"",
       sekinin:ass?val("sSekinin"):"",kukan:ass?val("sKukan"):"",amae:"",board:spec?boardText(spec):"",denshi:denshi?"あり":"なし",company,kojiFull:fullNo(koji),photos};
     const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
