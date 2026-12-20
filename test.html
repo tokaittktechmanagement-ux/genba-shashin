@@ -113,8 +113,6 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <div class="chips jikan row2" id="denshi" style="margin-top:0"></div>
  <p class="hint" id="denshiHint"></p>
  <div id="kanbanBox">
-  <p class="lb">看板の大きさ（はじめの大きさ。撮った写真ごとにも変えられる）</p>
-  <div class="chips jikan" id="bsize"></div>
   <p class="lb">会社名</p>
   <div class="chips" id="company"></div>
   <label class="lb m-genba">門扉番号（工具チェックの看板の場所）<input type="text" id="mon" placeholder="例：米原 12" maxlength="30"></label>
@@ -263,7 +261,7 @@ let denshi=localStorage.getItem("genbaDenshi")!=="0";          // 電子看板 �
 let company=COMPANIES.includes(localStorage.getItem("genbaCompany"))?localStorage.getItem("genbaCompany"):COMPANIES[0];
 // 看板の大きさ（2026-12-21 水野さん「看板小さくできるかな」。はじめは 小）
 const BSCALE={"小":0.65,"中":0.82,"大":1};
-let bsize=BSCALE[localStorage.getItem("genbaBSize")]?localStorage.getItem("genbaBSize"):"小";
+const bsize="小";   // はじめの大きさ。変えるのは撮った写真ごと（写真の上の 小/中/大 と🔍の画面。2026-12-21 水野さん「看板作成時の大中小はいらない」）
 const CORNERS=["右下","左下","左上","右上"],CICON={"右下":"↘","左下":"↙","左上":"↖","右上":"↗"};
 const val=id=>$(id).value.trim();
 function dayText(){const v=$("day").value;if(!v)return "";const [y,m,d]=v.split("-").map(Number);return `${y}年${m}月${d}日`+(jikan==="翌日"?"翌日":"");}
@@ -469,9 +467,6 @@ function drawKanban(){
   $("denshiHint").textContent=denshi?(mode==="sekou"?"写真に看板を焼きこみます（元の写真も会社に残ります）。":"工具チェックの写真に看板を焼きこみます（ＩＤカード・ローラーには入りません）。")
     :"写真に看板は入れません。紙の看板を写して撮ってください。";
   $("kanbanBox").hidden=!denshi;
-  const bs=$("bsize");bs.innerHTML="";
-  Object.keys(BSCALE).forEach(n=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",bsize===n);
-    b.onclick=()=>{bsize=n;localStorage.setItem("genbaBSize",n);drawKanban();refresh();};bs.appendChild(b);});
   const co=$("company");co.innerHTML="";
   COMPANIES.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",company===n);
     b.onclick=()=>{company=n;localStorage.setItem("genbaCompany",n);drawKanban();refresh();};co.appendChild(b);});
