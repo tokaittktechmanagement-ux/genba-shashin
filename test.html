@@ -148,7 +148,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
   <div class="chips" id="sKukanC"></div>
   <input type="text" id="sKukan" placeholder="ほかの区間はここに（例：米原～京都）" maxlength="30" style="margin-top:6px">
   <p class="hint">電柱番号は上の③に入れる。</p>
-  <label class="lb">作業責任者<input type="text" id="sSekinin" placeholder="名前" maxlength="30" list="dlSekinin"></label>
+  <label class="lb">圧縮責任者<input type="text" id="sSekinin" placeholder="名前" maxlength="30" list="dlSekinin"></label>
   <p class="lb">電線種別（上の段・下の段）</p>
   <div class="row2" style="margin-top:0"><input type="text" id="sDensen" placeholder="亜鉛メッキ鋼より線" maxlength="30" list="dlDensen"><input type="text" id="sDensen2" placeholder="ST135mm2" maxlength="20" list="dlSize"></div>
   <div class="row2 pick"><select id="pDensen" aria-label="電線種別（上の段）をリストからえらぶ"></select><select id="pDensen2" aria-label="電線種別（下の段）をリストからえらぶ"></select></div>
@@ -282,7 +282,7 @@ function listBoard(lines,W,H,sc){
   cx.globalAlpha=.6;cx.fillRect(lw-pad/2,pad/2,1,bh-pad);cx.globalAlpha=1;
   return c;
 }
-// 圧縮看板（安田さんの 圧縮看板.xlsx と同じ形：工事番号／区間／電柱番号・作業責任者／電線種別・接続管種別／会社名。白い紙に黒い字）
+// 圧縮看板（安田さんの 圧縮看板.xlsx と同じ形：工事番号／区間／電柱番号・圧縮責任者／電線種別・接続管種別／会社名。白い紙に黒い字）
 function asshukuBoard(d,W,H,sc){
   const bw=Math.round(W*(W>=H?0.5:0.7)*(sc||BSCALE[bsize])),fs=Math.max(8,Math.round(bw/17)),lf=Math.round(fs*0.75),lnh=Math.round(fs*1.25),pd=Math.round(fs*0.35);
   const cw=[23,40.6,23,40.6].map(x=>x/127.2*bw),cxs=[0,cw[0],cw[0]+cw[1],cw[0]+cw[1]+cw[2],bw];
@@ -294,7 +294,7 @@ function asshukuBoard(d,W,H,sc){
   const label=(t,x0,x1,y0,h)=>{const ls=t.split("/");ls.forEach((s,j)=>{const f=fitFont(cx,s,x1-x0-pd*2,lf,false);cx.fillText(s,x0+(x1-x0-cx.measureText(s).width)/2,y0+h/2+(j-(ls.length-1)/2)*lnh*0.9);});};
   const value=(ls,x0,x1,y0,h,right2)=>{ls=ls.filter((s,j)=>s||j===0);ls.forEach((s,j)=>{fitFont(cx,s,x1-x0-pd*2,fs,false);
     const x=right2&&j===1?x1-pd-cx.measureText(s).width:x0+pd;cx.fillText(s,x,y0+h/2+(j-(ls.length-1)/2)*lnh);});};   // right2：2段目を右寄せ（工事番号。2026-12-21 水野さん）
-  const R=[["工事/番号",noL,null,null],["区間",[d.kukan],null,null],["電柱/番号",[d.pole],"作業/責任者",[d.sekinin]],["電線/種別",d.densen,"接続管/種別",d.kan],["会社名",[d.company],null,null]];
+  const R=[["工事/番号",noL,null,null],["区間",[d.kukan],null,null],["電柱/番号",[d.pole],"圧縮/責任者",[d.sekinin]],["電線/種別",d.densen,"接続管/種別",d.kan],["会社名",[d.company],null,null]];
   R.forEach(([l1,v1,l2,v2],i)=>{const y=rowY(i),h=rh[i];
     label(l1,cxs[0],cxs[1],y,h);
     if(l2){value(v1,cxs[1],cxs[2],y,h);label(l2,cxs[2],cxs[3],y,h);value(v2,cxs[3],cxs[4],y,h);
@@ -308,7 +308,7 @@ function boardFor(spec,W,H,sc){return spec.type==="asshuku"?asshukuBoard(spec,W,
 const psize=p=>p.size||bsize;   // 写真ごとの大きさ（えらんでいなければ はじめの大きさ）
 function putBoard(cx,W,H,bc,corner){const m=Math.round(Math.min(W,H)*0.02);const r=(corner||"右下").includes("右"),b=(corner||"右下").includes("下");
   cx.drawImage(bc,r?W-bc.width-m:m,b?H-bc.height-m:m);}
-function boardText(spec){return spec.type==="asshuku"?["工事番号："+spec.no,"区間："+spec.kukan,"電柱番号："+spec.pole,"作業責任者："+spec.sekinin,"電線種別："+spec.densen.join(" "),"接続管種別："+spec.kan.join(" "),"会社名："+spec.company].join(" / "):spec.lines.map(r=>r.join("：")).join(" / ");}
+function boardText(spec){return spec.type==="asshuku"?["工事番号："+spec.no,"区間："+spec.kukan,"電柱番号："+spec.pole,"圧縮責任者："+spec.sekinin,"電線種別："+spec.densen.join(" "),"接続管種別："+spec.kan.join(" "),"会社名："+spec.company].join(" / "):spec.lines.map(r=>r.join("：")).join(" / ");}
 // 工具チェックの看板（2026-12-21 水野さん：場所＝門扉番号、内容＝工具・材料チェック 搬入前／搬出後）
 function toolSpec(slot){return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["場所",val("mon")],["内容","工具・材料チェック　"+(slot==="後"?"搬出後":"搬入前")],["施工日",dayText()],["会社名",company]]};}
 // 写真を読む（見せる用の小さい絵も作る）
@@ -452,7 +452,7 @@ function setMode(m){mode=m;localStorage.setItem("genbaMode",m);document.body.dat
 const CATS=[["sagyo","作業中"],["seika","成果物（施工前・後）"],["kiroku","施工記録（圧縮など）"]];
 const SUBS=["圧縮","重機・運搬車両","一般廃棄物","その他"];
 const KUKAN=["名古屋～岐阜羽島","岐阜羽島構内","岐阜羽島～米原","米原駅構内","米原～京都"];   // 圧縮看板.xlsx の区間（米原駅構内は 2026-12-21 水野さん）
-const SEKININ=["大橋","藤田","平野","立山","安田","永尾","関戸","岩田","水野","吉野"];   // 圧縮看板.xlsx の作業責任者
+const SEKININ=["大橋","藤田","平野","立山","安田","永尾","関戸","岩田","水野","吉野"];   // 圧縮看板.xlsx の圧縮責任者（2026-12-21 水野さん「作業責任者→圧縮責任者」）
 // 電線種別・接続管種別のリスト（令7・令8の圧縮の書類と 圧縮看板.xlsx から。2026-12-21 水野さん「リストからも選べるように」。ふえたらここに足す）
 const L_DENSEN=["亜鉛メッキ鋼より線","硬アルミより線","鋼心アルミより線","ダミー架線"];
 const L_KAN=["引留クランプ","平行分岐スリーブ(古・新)","平行分岐スリーブ(新・新)","分岐接続管(Y型)","圧縮端子"];
@@ -559,7 +559,7 @@ async function sendSekou(){
   if(sCat==="kiroku"&&!sSub)why.push("何の記録か");
   const ass=isAss();
   if(ass){if(!val("sPole"))why.push("電柱番号");if(!val("sDensen"))why.push("電線種別");
-    if(denshi){if(!val("sKukan"))why.push("区間");if(!val("sSekinin"))why.push("作業責任者");if(!val("sKan"))why.push("接続管種別");}}
+    if(denshi){if(!val("sKukan"))why.push("区間");if(!val("sSekinin"))why.push("圧縮責任者");if(!val("sKan"))why.push("接続管種別");}}
   if(!sShots.length)why.push("写真");
   if(!me.name)why.push("送る人の名前");
   if(why.length){$("msg").textContent="まだ入っていません："+why.join("・");return;}
