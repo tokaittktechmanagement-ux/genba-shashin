@@ -272,12 +272,14 @@ function listBoard(lines,W,H,sc){
   const bw=Math.round(W*(W>=H?0.44:0.62)*(sc||BSCALE[bsize])),fs=Math.max(8,Math.round(bw/19)),pad=Math.round(fs*0.45),lw=Math.round(fs*5.6),lh=Math.round(fs*1.32);
   const c=document.createElement("canvas"),cx=c.getContext("2d");cx.font=JP(fs);
   const wrap=s=>{const out=[];let cur="";for(const ch of String(s||"")){if(cx.measureText(cur+ch).width>bw-lw-pad*2&&cur){out.push(cur);cur=ch;}else cur+=ch;}out.push(cur);return out.slice(0,3);};
-  const rows=lines.map(([k,v])=>[k,wrap(v)]);
+  // 中身が [1段目, 2段目] のときは2段にして、2段目を右寄せ（工具チェックの「搬入前」など。2026-12-21 水野さん）
+  const rows=lines.map(([k,v])=>Array.isArray(v)?[k,v,true]:[k,wrap(v)]);
   const bh=rows.reduce((a,[,v])=>a+v.length*lh+pad,pad);
   c.width=bw;c.height=bh;
   cx.fillStyle="#1d4d33";cx.fillRect(0,0,bw,bh);cx.strokeStyle="#fff";cx.lineWidth=Math.max(2,fs/8);cx.strokeRect(1,1,bw-2,bh-2);
   cx.textBaseline="top";let yy=pad;
-  rows.forEach(([k,v],i)=>{cx.fillStyle="#fff";fitFont(cx,k,lw-pad*1.5,fs,true);cx.fillText(k,pad,yy);cx.font=JP(fs);v.forEach((t,j)=>cx.fillText(t,lw,yy+j*lh));
+  rows.forEach(([k,v,two],i)=>{cx.fillStyle="#fff";fitFont(cx,k,lw-pad*1.5,fs,true);cx.fillText(k,pad,yy);cx.font=JP(fs);
+    v.forEach((t,j)=>{if(two)fitFont(cx,t,bw-lw-pad*2,fs,false);cx.fillText(t,two&&j===1?bw-pad-cx.measureText(t).width:lw,yy+j*lh);cx.font=JP(fs);});
     yy+=v.length*lh+pad;if(i<rows.length-1){cx.globalAlpha=.45;cx.fillRect(pad/2,yy-pad/2,bw-pad,1);cx.globalAlpha=1;}});
   cx.globalAlpha=.6;cx.fillRect(lw-pad/2,pad/2,1,bh-pad);cx.globalAlpha=1;
   return c;
@@ -308,9 +310,9 @@ function boardFor(spec,W,H,sc){return spec.type==="asshuku"?asshukuBoard(spec,W,
 const psize=p=>p.size||bsize;   // 写真ごとの大きさ（えらんでいなければ はじめの大きさ）
 function putBoard(cx,W,H,bc,corner){const m=Math.round(Math.min(W,H)*0.02);const r=(corner||"右下").includes("右"),b=(corner||"右下").includes("下");
   cx.drawImage(bc,r?W-bc.width-m:m,b?H-bc.height-m:m);}
-function boardText(spec){return spec.type==="asshuku"?["工事番号："+spec.no,"区間："+spec.kukan,"電柱番号："+spec.pole,"圧縮責任者："+spec.sekinin,"電線種別："+spec.densen.join(" "),"接続管種別："+spec.kan.join(" "),"会社名："+spec.company].join(" / "):spec.lines.map(r=>r.join("：")).join(" / ");}
+function boardText(spec){return spec.type==="asshuku"?["工事番号："+spec.no,"区間："+spec.kukan,"電柱番号："+spec.pole,"圧縮責任者："+spec.sekinin,"電線種別："+spec.densen.join(" "),"接続管種別："+spec.kan.join(" "),"会社名："+spec.company].join(" / "):spec.lines.map(([k,v])=>k+"："+(Array.isArray(v)?v.join("　"):v)).join(" / ");}
 // 工具チェックの看板（2026-12-21 水野さん：場所＝門扉番号、内容＝工具・材料チェック 搬入前／搬出後）
-function toolSpec(slot){return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["場所",val("mon")],["内容","工具・材料チェック　"+(slot==="後"?"搬出後":"搬入前")],["施工日",dayText()],["会社名",company]]};}
+function toolSpec(slot){return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["場所",val("mon")],["内容",["工具・材料チェック",slot==="後"?"搬出後":"搬入前"]],["施工日",dayText()],["会社名",company]]};}
 // 写真を読む（見せる用の小さい絵も作る）
 function loadPhoto(p){return new Promise((ok,ng)=>{const img=new Image();img.onload=()=>{p.img=img;const k=Math.min(1,720/Math.max(img.width,img.height));
   const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);p.base=c;ok(p);};img.onerror=ng;img.src=p.url;});}
