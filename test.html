@@ -122,7 +122,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 </section>
 
 <section class="pan m-sekou">
- <p class="step">③ 施工箇所（どちらか1つは入れる）</p>
+ <p class="step">③ 場所（どちらか1つは入れる）</p>
  <div class="row2" style="margin-top:0">
   <label class="lb">キロ程<input type="text" id="sKm" placeholder="397k180" inputmode="text" maxlength="20"></label>
   <label class="lb">電柱番号<input type="text" id="sPole" placeholder="40-308-1" maxlength="30"></label>
@@ -159,7 +159,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
   <p class="lb">何本目？（写真帳用。看板には出ない。なくてもいい）</p>
   <div class="chips" id="sHon"></div>
  </div>
- <label class="lb" style="margin-top:12px">対象物（何の作業か）<input type="text" id="sTaisho" placeholder="FB取替、き電線圧縮、除草 など" maxlength="40" list="dlTaisho"></label>
+ <label class="lb" style="margin-top:12px">工事内容（何の作業か）<input type="text" id="sTaisho" placeholder="FB取替、き電線圧縮、除草 など" maxlength="40" list="dlTaisho"></label>
  <label class="lb" id="sMemoBox">ひとことメモ（なくてもいい）<input type="text" id="sMemo" placeholder="例：ダンプ、バックホウ" maxlength="40"></label>
  <datalist id="dlTaisho"></datalist><datalist id="dlDensen"></datalist><datalist id="dlKan"></datalist><datalist id="dlSize"></datalist><datalist id="dlSekinin"></datalist>
 </section>
@@ -488,7 +488,7 @@ function drawSekou(){
   $("sSeika").hidden=sCat!=="seika";$("sKiroku").hidden=sCat!=="kiroku";
   $("sAsshuku").hidden=!isAss();
   $("sMemoBox").hidden=sCat==="seika"||isAss();
-  if(sCat==="seika"){const s=pairSent();$("sPair").textContent=`このスマホから：施工前 ${s.includes("施工前")?"✓送った":"まだ"}／施工後 ${s.includes("施工後")?"✓送った":"まだ"}（同じ日・工事・場所・対象物で）`;}
+  if(sCat==="seika"){const s=pairSent();$("sPair").textContent=`このスマホから：施工前 ${s.includes("施工前")?"✓送った":"まだ"}／施工後 ${s.includes("施工後")?"✓送った":"まだ"}（同じ日・工事・場所・工事内容で）`;}
   drawShots();drawBoard();
 }
 function drawShots(){
@@ -510,7 +510,7 @@ const KEEP=["sKm","sPole","sTaisho","sKukan","sSekinin","sDensen","sDensen2","sK
 KEEP.forEach(id=>{$(id).value=localStorage.getItem("genbaS_"+id)||"";$(id).addEventListener("input",()=>{localStorage.setItem("genbaS_"+id,$(id).value.trim());$("msg").textContent="";
   if(id==="sKukan")chips("sKukanC",KUKAN.map(k=>[k,k]),()=>val("sKukan"),v=>{$("sKukan").value=v;localStorage.setItem("genbaS_sKukan",v);});
   if(id==="sKm"||id==="sPole"||id==="sTaisho")drawSekouPair();refresh();});});
-function drawSekouPair(){if(sCat==="seika"){const s=pairSent();$("sPair").textContent=`このスマホから：施工前 ${s.includes("施工前")?"✓送った":"まだ"}／施工後 ${s.includes("施工後")?"✓送った":"まだ"}（同じ日・工事・場所・対象物で）`;}}
+function drawSekouPair(){if(sCat==="seika"){const s=pairSent();$("sPair").textContent=`このスマホから：施工前 ${s.includes("施工前")?"✓送った":"まだ"}／施工後 ${s.includes("施工後")?"✓送った":"まだ"}（同じ日・工事・場所・工事内容で）`;}}
 $("sMemo").oninput=()=>refresh();
 // 前に入れたものをえらべるように
 const HIST="genbaSHist";
@@ -528,12 +528,12 @@ drawHist();
 
 function placeText(){return [val("sKm"),val("sPole")].filter(Boolean).join("　");}
 function catName(){return sCat==="sagyo"?"作業中":sCat==="seika"?sMaeato:sSub;}   // 写真帳の見出しのもと
-// 看板の中身（示方書：契約番号・契約件名・施工会社名・施工箇所・対象物の形状など。圧縮は 圧縮看板.xlsx の形）
+// 看板の中身（示方書：契約番号・契約件名・施工会社名・施工箇所・対象物の形状など。看板の項目名は 場所・工事内容（2026-12-21 水野さん）。圧縮は 圧縮看板.xlsx の形）
 function sekouSpec(){
   if(isAss())return {type:"asshuku",no:fullNo(koji),kukan:val("sKukan"),pole:val("sPole"),sekinin:val("sSekinin"),densen:[val("sDensen"),val("sDensen2")],kan:[val("sKan"),val("sKan2")],company};
   const t=val("sTaisho"),memo=val("sMemo");
   const obj=sCat==="seika"?(t+(sMaeato?`（${sMaeato}）`:"")):sCat==="sagyo"?(t?t+"（作業中）":"作業中"):[sSub,t,memo].filter(Boolean).join("　");
-  return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["施工箇所",placeText()],["対象物",obj],["施工日",dayText()],["施工会社",company]]};
+  return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["場所",placeText()],["工事内容",obj],["施工日",dayText()],["施工会社",company]]};
 }
 // 看板の見本（電子看板 あり のとき）
 function drawBoard(){
@@ -554,10 +554,10 @@ async function sendSekou(){
   if(!$("day").value)why.push("施工日");
   if(!jikan)why.push("翌日か昼か");
   if(!$("nendoBox").hidden&&!nendo)why.push("年度（3月だけ）");
-  if(!val("sKm")&&!val("sPole"))why.push("施工箇所（キロ程か電柱番号）");
+  if(!val("sKm")&&!val("sPole"))why.push("場所（キロ程か電柱番号）");
   if(!sCat)why.push("何の写真か");
   if(sCat==="seika"&&!sMaeato)why.push("施工前か施工後か");
-  if(sCat==="seika"&&!val("sTaisho"))why.push("対象物");
+  if(sCat==="seika"&&!val("sTaisho"))why.push("工事内容");
   if(sCat==="kiroku"&&!sSub)why.push("何の記録か");
   const ass=isAss();
   if(ass){if(!val("sPole"))why.push("電柱番号");if(!val("sDensen"))why.push("電線種別");
@@ -568,8 +568,8 @@ async function sendSekou(){
   const spec=denshi?sekouSpec():null;
   const [y,m,d]=$("day").value.split("-").map(Number);
   const text=["【施工記録】"+`${m}/${d} ${jikan}`,"工事："+kLabel(koji)+(koji[0]?"（"+koji[0]+"）":"")].concat(nendo?["年度：令"+nendo.slice(1)+"年度"]:[],
-    ["施工箇所："+placeText(),"写真："+CATS.find(c=>c[0]===sCat)[1].replace(/（.*/,"")+"・"+catName()+(ass&&sHon?`（${MARU[sHon-1]}本目）`:"")+"　"+sShots.length+"枚",
-     "対象物："+(val("sTaisho")||"―"),"看板："+(denshi?"電子看板あり（"+company+"）":"なし"),"送った人："+me.name]).join("\n");
+    ["場所："+placeText(),"写真："+CATS.find(c=>c[0]===sCat)[1].replace(/（.*/,"")+"・"+catName()+(ass&&sHon?`（${MARU[sHon-1]}本目）`:"")+"　"+sShots.length+"枚",
+     "工事内容："+(val("sTaisho")||"―"),"看板："+(denshi?"電子看板あり（"+company+"）":"なし"),"送った人："+me.name]).join("\n");
   if(!GAS_URL){show("<b>試作なので、まだ送っていません。</b>",text);return;}
   busy=true;$("sendBtn").disabled=true;$("msg").textContent="送っています…（写真が多いと少しかかります）";
   try{
