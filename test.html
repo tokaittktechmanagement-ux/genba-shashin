@@ -62,6 +62,12 @@ button:disabled{opacity:.35;cursor:default}
 body[data-m=genba] .m-sekou,body[data-m=sekou] .m-genba{display:none!important}
 .lb{display:block;font-size:14px;font-weight:600;margin:8px 0 2px}
 .lb input{margin-top:2px;font-weight:400}
+.slot .cn,.slot .zm{position:absolute;min-height:30px;padding:0 8px;font-size:13px;z-index:1;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;border:0}
+.slot .cn{bottom:30px;right:4px}
+.slot .zm{top:4px;left:4px;width:34px;padding:0}
+#bigImg{width:100%;display:block;border-radius:8px}
+.pick{margin-top:6px}
+.pick select{width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:15px}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:min(520px,92vw);padding:16px}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-serif;background:var(--bg);padding:10px;border-radius:8px}
@@ -99,6 +105,19 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  </div>
 </section>
 
+<section class="pan">
+ <p class="step">看板（電子看板）</p>
+ <div class="chips jikan row2" id="denshi" style="margin-top:0"></div>
+ <p class="hint" id="denshiHint"></p>
+ <div id="kanbanBox">
+  <p class="lb">会社名</p>
+  <div class="chips" id="company"></div>
+  <label class="lb m-genba">門扉番号（工具チェックの看板の場所）<input type="text" id="mon" placeholder="例：米原 12" maxlength="30"></label>
+  <p class="lb" style="margin-top:10px" id="boardHead">看板の見本</p>
+  <canvas id="sBoard" style="max-width:100%;border-radius:6px"></canvas>
+ </div>
+</section>
+
 <section class="pan m-sekou">
  <p class="step">③ 施工箇所（どちらか1つは入れる）</p>
  <div class="row2" style="margin-top:0">
@@ -121,18 +140,25 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
   <div class="chips" id="sSub"></div>
  </div>
  <div id="sAsshuku" hidden>
-  <p class="step" style="margin-top:12px">圧縮のこと</p>
-  <p class="lb">何本目？</p>
+  <p class="step" style="margin-top:12px">圧縮のこと（圧縮看板と同じ項目）</p>
+  <p class="lb">区間</p>
+  <div class="chips" id="sKukanC"></div>
+  <input type="text" id="sKukan" placeholder="ほかの区間はここに（例：米原～京都）" maxlength="30" style="margin-top:6px">
+  <p class="hint">電柱番号は上の③に入れる。</p>
+  <label class="lb">作業責任者<input type="text" id="sSekinin" placeholder="名前" maxlength="30" list="dlSekinin"></label>
+  <p class="lb">電線種別（上の段・下の段）</p>
+  <div class="row2" style="margin-top:0"><input type="text" id="sDensen" placeholder="亜鉛メッキ鋼より線" maxlength="30" list="dlDensen"><input type="text" id="sDensen2" placeholder="ST135mm2" maxlength="20" list="dlSize"></div>
+  <div class="row2 pick"><select id="pDensen" aria-label="電線種別（上の段）をリストからえらぶ"></select><select id="pDensen2" aria-label="電線種別（下の段）をリストからえらぶ"></select></div>
+  <p class="lb">接続管種別（上の段・下の段）</p>
+  <div class="row2" style="margin-top:0"><input type="text" id="sKan" placeholder="引留クランプ" maxlength="30" list="dlKan"><input type="text" id="sKan2" placeholder="ST135mm2" maxlength="20" list="dlSize"></div>
+  <div class="row2 pick"><select id="pKan" aria-label="接続管種別（上の段）をリストからえらぶ"></select><select id="pKan2" aria-label="接続管種別（下の段）をリストからえらぶ"></select></div>
+  <p class="hint">下の「▾リストからえらぶ」で入れるか、上の欄に打つ。リストにないものは打てば、次から前に入れたものとしてリストに出ます。</p>
+  <p class="lb">何本目？（写真帳用。看板には出ない。なくてもいい）</p>
   <div class="chips" id="sHon"></div>
-  <label class="lb">電線種別<input type="text" id="sDensen" placeholder="ダミー架線（西側）St90mm2" maxlength="40" list="dlDensen"></label>
-  <label class="lb">接続管種別<input type="text" id="sKan" placeholder="接続管の形式" maxlength="40" list="dlKan"></label>
-  <label class="lb">圧縮責任者<input type="text" id="sSekinin" placeholder="名前" maxlength="30"></label>
-  <p class="lb">圧縮前？圧縮後？</p>
-  <div class="chips jikan row2" id="sAmae" style="margin-top:0"></div>
  </div>
  <label class="lb" style="margin-top:12px">対象物（何の作業か）<input type="text" id="sTaisho" placeholder="FB取替、き電線圧縮、除草 など" maxlength="40" list="dlTaisho"></label>
  <label class="lb" id="sMemoBox">ひとことメモ（なくてもいい）<input type="text" id="sMemo" placeholder="例：ダンプ、バックホウ" maxlength="40"></label>
- <datalist id="dlTaisho"></datalist><datalist id="dlDensen"></datalist><datalist id="dlKan"></datalist>
+ <datalist id="dlTaisho"></datalist><datalist id="dlDensen"></datalist><datalist id="dlKan"></datalist><datalist id="dlSize"></datalist><datalist id="dlSekinin"></datalist>
 </section>
 
 <section class="pan m-sekou">
@@ -140,9 +166,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <button class="dark" id="sShoot" style="width:100%;min-height:60px;font-size:19px">📷 撮る</button>
  <input type="file" id="sFile" accept="image/*" capture="environment" hidden>
  <div class="slots" id="sShots" style="margin-top:10px"></div>
- <p class="hint"><b>写真の右下に看板が入ります</b>（下の見本の中身）。看板が物にかぶらないよう、右下を少しあけて撮ってください。看板なしの元の写真も会社に残ります。<br>寸法がいるものは、スケール・箱尺を入れて撮る。</p>
- <p class="lb" style="margin-top:10px">看板の見本</p>
- <canvas id="sBoard" style="max-width:100%;border-radius:6px"></canvas>
+ <p class="hint">電子看板「あり」のときは、撮った写真に看板をのせて見せます。かぶっていたら「看板↘」で場所を変えるか、撮りなおす。🔍で大きく見られます。<br>寸法がいるものは、スケール・箱尺を入れて撮る。</p>
 </section>
 
 <section class="pan m-genba">
@@ -163,6 +187,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 
 <dialog id="dlg">
  <p style="margin-top:0" id="dlgHead"></p>
+ <img id="bigImg" alt="看板をのせた写真" hidden>
  <pre id="preview"></pre>
  <button class="dark" id="dlgClose" style="width:100%">閉じる</button>
 </dialog>
@@ -216,6 +241,80 @@ let shots={};                  // "id|ホルダー収納" → {file,url}
 let target="";                 // いまカメラで撮っているところ
 const SENT="genbaSent";        // この日に送ったところ（スマホの中だけ。✓を出すため）
 
+/* ===== 看板（電子看板）。2026-12-21 水野さん：正式な工事番号・圧縮看板は安田さんの圧縮看板.xlsx の形・工具チェックにも看板・会社名をえらぶ・看板のあり/なしと場所をえらぶ ===== */
+// 正式な工事番号（JR からの書類のPDFで確かめた。2026-12-21。名古屋地区＝90899940、大阪地区＝90899960）
+const FULLNO={
+ "25-K-2012":"90899940-25-K-2012-00","25-K-2013":"90899940-25-K-2013-00","25-K-2014":"90899940-25-K-2014-00","25-K-2015":"90899940-25-K-2015-00",
+ "25-K-2018":"90899940-25-K-2018-00","25-K-2020":"90899940-25-K-2020-00","25-K-2026":"90899940-25-K-2026-00","25-K-2424":"90899940-25-K-2424-00",
+ "25-K-2525":"90899940-25-K-2525-00","25-K-2052":"90899960-25-K-2052-00","25-K-2058":"90899960-25-K-2058-00","25-K-2151":"90899960-25-K-2151-00",
+ "25-Y-2029":"90899940-25-Y-2029-00","26-Y-1512":"90899940-26-Y-1512-00","26-Y-6014":"90899940-26-Y-6014-00",
+ "25-K-2019":"90899940-25-K-2019-00","25-Y-8001":"90899940-25-Y-8001-00"   // この2つは PDF が見つからず、名古屋地区のきまりで入れた
+};
+const FULLBYNAME={"大阪地区トロリ線システム改良":"90899960-25-K-2054-00"};   // 工事番号なしで登録していた工事（PDF に 25-K-2054 があった）
+function fullNo(k){if(!k)return "";if(/^\d{8}-/.test(k[0]))return k[0];return (k[0]&&FULLNO[k[0]])||FULLBYNAME[k[1]]||k[0]||"";}
+const COMPANIES=["トーカイテック株式会社","新生テクノス株式会社"];
+let denshi=localStorage.getItem("genbaDenshi")!=="0";          // 電子看板 あり（はじめは あり）
+let company=COMPANIES.includes(localStorage.getItem("genbaCompany"))?localStorage.getItem("genbaCompany"):COMPANIES[0];
+const CORNERS=["右下","左下","左上","右上"],CICON={"右下":"↘","左下":"↙","左上":"↖","右上":"↗"};
+const val=id=>$(id).value.trim();
+function dayText(){const v=$("day").value;if(!v)return "";const [y,m,d]=v.split("-").map(Number);return `${y}年${m}月${d}日`+(jikan==="翌日"?"翌日":"");}
+const JP=(fs,b)=>`${b?700:500} ${fs}px "Noto Sans JP",sans-serif`;
+function fitFont(cx,s,maxW,fs,b){let f=fs;cx.font=JP(f,b);while(f>8&&cx.measureText(s).width>maxW){f-=1;cx.font=JP(f,b);}return f;}
+// ふつうの看板（緑の黒板。項目：中身 の表）
+function listBoard(lines,W,H){
+  const bw=Math.round(W*(W>=H?0.44:0.62)),fs=Math.max(12,Math.round(bw/19)),pad=Math.round(fs*0.45),lw=Math.round(fs*5.6),lh=Math.round(fs*1.32);
+  const c=document.createElement("canvas"),cx=c.getContext("2d");cx.font=JP(fs);
+  const wrap=s=>{const out=[];let cur="";for(const ch of String(s||"")){if(cx.measureText(cur+ch).width>bw-lw-pad*2&&cur){out.push(cur);cur=ch;}else cur+=ch;}out.push(cur);return out.slice(0,3);};
+  const rows=lines.map(([k,v])=>[k,wrap(v)]);
+  const bh=rows.reduce((a,[,v])=>a+v.length*lh+pad,pad);
+  c.width=bw;c.height=bh;
+  cx.fillStyle="#1d4d33";cx.fillRect(0,0,bw,bh);cx.strokeStyle="#fff";cx.lineWidth=Math.max(2,fs/8);cx.strokeRect(1,1,bw-2,bh-2);
+  cx.textBaseline="top";let yy=pad;
+  rows.forEach(([k,v],i)=>{cx.fillStyle="#fff";fitFont(cx,k,lw-pad*1.5,fs,true);cx.fillText(k,pad,yy);cx.font=JP(fs);v.forEach((t,j)=>cx.fillText(t,lw,yy+j*lh));
+    yy+=v.length*lh+pad;if(i<rows.length-1){cx.globalAlpha=.45;cx.fillRect(pad/2,yy-pad/2,bw-pad,1);cx.globalAlpha=1;}});
+  cx.globalAlpha=.6;cx.fillRect(lw-pad/2,pad/2,1,bh-pad);cx.globalAlpha=1;
+  return c;
+}
+// 圧縮看板（安田さんの 圧縮看板.xlsx と同じ形：工事番号／区間／電柱番号・作業責任者／電線種別・接続管種別／会社名。白い紙に黒い字）
+function asshukuBoard(d,W,H){
+  const bw=Math.round(W*(W>=H?0.5:0.7)),fs=Math.max(12,Math.round(bw/17)),lf=Math.round(fs*0.75),lnh=Math.round(fs*1.25),pd=Math.round(fs*0.35);
+  const cw=[23,40.6,23,40.6].map(x=>x/127.2*bw),cxs=[0,cw[0],cw[0]+cw[1],cw[0]+cw[1]+cw[2],bw];
+  const nl=[2,1,2,2,1],rh=nl.map(n=>n*lnh+pd*2),bh=rh.reduce((a,b)=>a+b,0);
+  const c=document.createElement("canvas");c.width=bw;c.height=bh;const cx=c.getContext("2d");
+  cx.fillStyle="#fff";cx.fillRect(0,0,bw,bh);cx.fillStyle="#111";cx.strokeStyle="#111";cx.lineWidth=Math.max(2,fs/10);cx.textBaseline="middle";
+  const no=d.no||"",i2=no.indexOf("-",no.indexOf("-")+1),noL=i2>0?[no.slice(0,i2),no.slice(i2)]:[no,""];
+  const rowY=i=>rh.slice(0,i).reduce((a,b)=>a+b,0);
+  const label=(t,x0,x1,y0,h)=>{const ls=t.split("/");ls.forEach((s,j)=>{const f=fitFont(cx,s,x1-x0-pd*2,lf,false);cx.fillText(s,x0+(x1-x0-cx.measureText(s).width)/2,y0+h/2+(j-(ls.length-1)/2)*lnh*0.9);});};
+  const value=(ls,x0,x1,y0,h)=>{ls=ls.filter((s,j)=>s||j===0);ls.forEach((s,j)=>{fitFont(cx,s,x1-x0-pd*2,fs,false);cx.fillText(s,x0+pd,y0+h/2+(j-(ls.length-1)/2)*lnh);});};
+  const R=[["工事/番号",noL,null,null],["区間",[d.kukan],null,null],["電柱/番号",[d.pole],"作業/責任者",[d.sekinin]],["電線/種別",d.densen,"接続管/種別",d.kan],["会社名",[d.company],null,null]];
+  R.forEach(([l1,v1,l2,v2],i)=>{const y=rowY(i),h=rh[i];
+    label(l1,cxs[0],cxs[1],y,h);
+    if(l2){value(v1,cxs[1],cxs[2],y,h);label(l2,cxs[2],cxs[3],y,h);value(v2,cxs[3],cxs[4],y,h);
+      cx.beginPath();cx.moveTo(cxs[2],y);cx.lineTo(cxs[2],y+h);cx.moveTo(cxs[3],y);cx.lineTo(cxs[3],y+h);cx.stroke();}
+    else value(v1,cxs[1],cxs[4],y,h);
+    if(i){cx.beginPath();cx.moveTo(0,y);cx.lineTo(bw,y);cx.stroke();}});
+  cx.beginPath();cx.moveTo(cxs[1],0);cx.lineTo(cxs[1],bh);cx.stroke();cx.strokeRect(1,1,bw-2,bh-2);
+  return c;
+}
+function boardFor(spec,W,H){return spec.type==="asshuku"?asshukuBoard(spec,W,H):listBoard(spec.lines,W,H);}
+function putBoard(cx,W,H,bc,corner){const m=Math.round(Math.min(W,H)*0.02);const r=(corner||"右下").includes("右"),b=(corner||"右下").includes("下");
+  cx.drawImage(bc,r?W-bc.width-m:m,b?H-bc.height-m:m);}
+function boardText(spec){return spec.type==="asshuku"?["工事番号："+spec.no,"区間："+spec.kukan,"電柱番号："+spec.pole,"作業責任者："+spec.sekinin,"電線種別："+spec.densen.join(" "),"接続管種別："+spec.kan.join(" "),"会社名："+spec.company].join(" / "):spec.lines.map(r=>r.join("：")).join(" / ");}
+// 工具チェックの看板（2026-12-21 水野さん：場所＝門扉番号、内容＝工具・材料チェック 搬入前／搬出後）
+function toolSpec(slot){return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["場所",val("mon")],["内容","工具・材料チェック　"+(slot==="後"?"搬出後":"搬入前")],["施工日",dayText()],["会社名",company]]};}
+// 写真を読む（見せる用の小さい絵も作る）
+function loadPhoto(p){return new Promise((ok,ng)=>{const img=new Image();img.onload=()=>{p.img=img;const k=Math.min(1,720/Math.max(img.width,img.height));
+  const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);p.base=c;ok(p);};img.onerror=ng;img.src=p.url;});}
+function previewOf(p,spec){if(!p.base)return p.url;const c=document.createElement("canvas");c.width=p.base.width;c.height=p.base.height;const cx=c.getContext("2d");cx.drawImage(p.base,0,0);
+  putBoard(cx,c.width,c.height,boardFor(spec,c.width,c.height),p.corner);return c.toDataURL("image/jpeg",0.8);}
+// 送る用：長いほう1600ピクセル。看板ありなら 看板つき と 元 の2つ
+async function burn(p,spec){if(!p.img)await loadPhoto(p);const img=p.img,k=Math.min(1,1600/Math.max(img.width,img.height));
+  const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const cx=c.getContext("2d");cx.drawImage(img,0,0,c.width,c.height);
+  const raw=c.toDataURL("image/jpeg",0.85);if(!spec)return {b64:raw};putBoard(cx,c.width,c.height,boardFor(spec,c.width,c.height),p.corner);return {b64:c.toDataURL("image/jpeg",0.85),raw};}
+function nextCorner(p){p.corner=CORNERS[(CORNERS.indexOf(p.corner||"右下")+1)%4];}
+function zoom(src){$("bigImg").src=src;$("bigImg").hidden=false;$("dlgHead").innerHTML="<b>看板をのせたところ</b>";$("preview").textContent="かぶっていたら「看板↘」で場所を変えるか、撮りなおしてください。";$("dlg").showModal();}
+let refreshT=0;function refresh(){clearTimeout(refreshT);refreshT=setTimeout(()=>{drawSlots();if(typeof drawShots==="function")drawShots();drawBoard();},150);}
+
 // --- 工事 ---
 function pickKoji(k){koji=k;localStorage.setItem("genbaKoji",JSON.stringify(k));drawKoji();drawSlots();}
 function drawKoji(){
@@ -263,9 +362,12 @@ function drawSlots(){
       const key=g.k+"|"+s, p=shots[key];
       const b=document.createElement("div");b.className="slot"+(p?" has":"");b.setAttribute("role","button");b.tabIndex=0;
       b.setAttribute("aria-label",`${g.name} ${s} の写真を撮る`);
-      b.innerHTML=p?`<img src="${p.url}" alt="${g.name} ${s}"><span class="nm">${s}</span><button class="x" aria-label="${s}の写真をやめる">✕</button>`
+      const kb=p&&denshi&&g.k==="tool", src=p?(kb?previewOf(p,toolSpec(s)):p.url):"";
+      b.innerHTML=p?`<img src="${src}" alt="${g.name} ${s}"><span class="nm">${s}</span><button class="x" aria-label="${s}の写真をやめる">✕</button>`+
+                     (kb?`<button class="zm" aria-label="大きく見る">🔍</button><button class="cn" aria-label="看板の場所を変える">看板${CICON[p.corner||"右下"]}${p.corner||"右下"}</button>`:"")
                    :`<span class="ic">📷</span><span class="nm">${s}</span>${sent.includes(key)?'<span class="done">✓ 送った</span>':''}`;
-      b.onclick=e=>{if(e.target.classList.contains("x")){delete shots[key];drawSlots();return;}target=key;$("file").click();};
+      b.onclick=e=>{const cl=e.target.classList;if(cl.contains("x")){delete shots[key];drawSlots();return;}
+        if(cl.contains("cn")){nextCorner(p);drawSlots();return;}if(cl.contains("zm")){zoom(src);return;}target=key;$("file").click();};
       b.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();b.click();}};
       box.querySelector(".slots").appendChild(b);
     });
@@ -273,7 +375,8 @@ function drawSlots(){
   });
 }
 $("file").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f||!target)return;
-  if(shots[target])URL.revokeObjectURL(shots[target].url);shots[target]={file:f,url:URL.createObjectURL(f)};target="";drawSlots();$("msg").textContent="";};
+  if(shots[target])URL.revokeObjectURL(shots[target].url);const p={file:f,url:URL.createObjectURL(f),corner:"右下"};shots[target]=p;target="";drawSlots();$("msg").textContent="";
+  loadPhoto(p).then(drawSlots).catch(()=>{});};
 drawSlots();
 
 // --- 名前：1回入れたらスマホに覚える ---
@@ -284,7 +387,7 @@ $("who").oninput=()=>{me.name=$("who").value.trim();localStorage.setItem("genbaW
 // 写真を小さくする（長いほう1600ピクセル。印刷にはじゅうぶん）
 function shrink(p){return new Promise((ok,ng)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));
   const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",0.85));};img.onerror=ng;img.src=p.url;});}
-function show(head,body){$("dlgHead").innerHTML=head;$("preview").textContent=body;$("dlg").showModal();}
+function show(head,body){$("bigImg").hidden=true;$("dlgHead").innerHTML=head;$("preview").textContent=body;$("dlg").showModal();}
 
 $("sendBtn").onclick=()=>{if(busy)return;(mode==="sekou"?sendSekou:sendGenba)();};
 async function sendGenba(){
@@ -295,18 +398,21 @@ async function sendGenba(){
   if(!jikan)why.push("翌日か昼か");
   if(!$("nendoBox").hidden&&!nendo)why.push("年度（3月だけ）");
   if(!keys.length)why.push("写真");
+  const toolKb=denshi&&keys.some(k=>k.startsWith("tool|"));
+  if(toolKb&&!val("mon"))why.push("門扉番号（工具チェックの看板）");
   if(!me.name)why.push("送る人の名前");
   if(why.length){$("msg").textContent="まだ入っていません："+why.join("・");return;}
   const kindName=k=>KINDS.find(g=>g.k===k).name;
   const list=keys.map(k=>{const [g,s]=k.split("|");return kindName(g)+" "+s;});
   const [y,m,d]=$("day").value.split("-").map(Number);
-  const text=["【現場写真】"+`${m}/${d} ${jikan}`+(kai>1?`（${kai}箇所目）`:""),"工事："+kLabel(koji)+(koji[0]?"（"+koji[0]+"）":"")].concat(nendo?["年度：令"+nendo.slice(1)+"年度"]:[],["写真："+list.join("、"),"送った人："+me.name]).join("\n");
+  const text=["【現場写真】"+`${m}/${d} ${jikan}`+(kai>1?`（${kai}箇所目）`:""),"工事："+kLabel(koji)+(koji[0]?"（"+koji[0]+"）":"")].concat(nendo?["年度：令"+nendo.slice(1)+"年度"]:[],["写真："+list.join("、")],toolKb?["工具チェックの看板：あり（"+company+"・門扉 "+val("mon")+"）"]:[],["送った人："+me.name]).join("\n");
   if(!GAS_URL){show("<b>試作なので、まだ送っていません。</b><br>本番では、写真が会社のGoogleドライブに入り、パソコンで台帳の形にして印刷します。",text);return;}
   busy=true;$("sendBtn").disabled=true;$("msg").textContent="送っています…（写真が多いと少しかかります）";
   try{
-    const photos=[];for(const k of keys){const [g,s]=k.split("|");photos.push({kind:g,slot:s,b64:await shrink(shots[k])});}
+    const photos=[];for(const k of keys){const [g,s]=k.split("|");const sp=denshi&&g==="tool"?toolSpec(s):null;const o=await burn(shots[k],sp);
+      photos.push({kind:g,slot:s,b64:o.b64,raw:o.raw||"",board:sp?boardText(sp):""});}
     const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify({key:KEY,who:me.name,userId:me.id,kojiNo:koji[0],kojiName:koji[1],gise:koji[2]||"",day:$("day").value,jikan,nendo,kai,photos})});
+      body:JSON.stringify({key:KEY,who:me.name,userId:me.id,kojiNo:koji[0],kojiName:koji[1],gise:koji[2]||"",day:$("day").value,jikan,nendo,kai,kojiFull:fullNo(koji),company,mon:val("mon"),photos})});
     const j=await r.json();
     if(!j.ok)throw new Error(j.why||"受け取り口でエラー");
     // 送ったところを覚える（✓を出す。古い日の分は10日でわすれる）
@@ -324,99 +430,100 @@ $("dlgClose").onclick=()=>$("dlg").close();
 /* ===== 施工記録（示方書 11.3 の施工記録写真。2026-12-21 水野さん：看板はアプリで焼きこむ・元の写真も残す） ===== */
 let mode=localStorage.getItem("genbaMode")==="sekou"?"sekou":"genba";
 function setMode(m){mode=m;localStorage.setItem("genbaMode",m);document.body.dataset.m=m;
-  [...$("mode").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));$("msg").textContent="";drawBoard();}
+  [...$("mode").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));$("msg").textContent="";drawKanban();}
 [...$("mode").children].forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
-const COMPANY="トーカイテック株式会社";
 const CATS=[["sagyo","作業中"],["seika","成果物（施工前・後）"],["kiroku","施工記録（圧縮など）"]];
 const SUBS=["圧縮","重機・運搬車両","一般廃棄物","その他"];
+const KUKAN=["名古屋～岐阜羽島","岐阜羽島構内","米原駅構内","米原～京都"];   // 圧縮看板.xlsx の区間（米原駅構内は 2026-12-21 水野さん）
+const SEKININ=["大橋","藤田","平野","立山","安田","永尾","関戸","岩田","水野","吉野"];   // 圧縮看板.xlsx の作業責任者
+// 電線種別・接続管種別のリスト（令7・令8の圧縮の書類と 圧縮看板.xlsx から。2026-12-21 水野さん「リストからも選べるように」。ふえたらここに足す）
+const L_DENSEN=["亜鉛メッキ鋼より線","硬アルミより線","鋼心アルミより線","ダミー架線"];
+const L_KAN=["引留クランプ","平行分岐スリーブ(古・新)","平行分岐スリーブ(新・新)","分岐接続管(Y型)","圧縮端子"];
+const L_SIZE=["ST135mm2","St90mm2","St55mm2","HAL300mm2","ACSR160mm2","Cu22mm2","Cu38mm2"];
 const MARU="①②③④⑤⑥⑦⑧⑨⑩";
-let sCat="",sMaeato="",sSub="",sHon=0,sAmae="",sShots=[];   // sShots：[{file,url}]
+let sCat="",sMaeato="",sSub="",sHon=0,sShots=[];   // sShots：[{file,url,corner,img,base}]
+
+// 電子看板 あり/なし・会社名
+function drawKanban(){
+  const dn=$("denshi");dn.innerHTML="";
+  [[true,"電子看板 あり"],[false,"なし（紙の看板）"]].forEach(([v,lb])=>{const b=document.createElement("button");b.textContent=lb;b.setAttribute("aria-pressed",denshi===v);
+    b.onclick=()=>{denshi=v;localStorage.setItem("genbaDenshi",v?"1":"0");drawKanban();refresh();};dn.appendChild(b);});
+  $("denshiHint").textContent=denshi?(mode==="sekou"?"写真に看板を焼きこみます（元の写真も会社に残ります）。":"工具チェックの写真に看板を焼きこみます（ＩＤカード・ローラーには入りません）。")
+    :"写真に看板は入れません。紙の看板を写して撮ってください。";
+  $("kanbanBox").hidden=!denshi;
+  const co=$("company");co.innerHTML="";
+  COMPANIES.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",company===n);
+    b.onclick=()=>{company=n;localStorage.setItem("genbaCompany",n);drawKanban();refresh();};co.appendChild(b);});
+  drawBoard();
+}
 
 function chips(id,list,get,set){const el=$(id);el.innerHTML="";list.forEach(([v,lb])=>{const b=document.createElement("button");b.textContent=lb;
   b.setAttribute("aria-pressed",get()===v);b.onclick=()=>{set(v);drawSekou();};el.appendChild(b);});}
+const isAss=()=>sCat==="kiroku"&&sSub==="圧縮";
 function drawSekou(){
   chips("sCat",CATS,()=>sCat,v=>{sCat=v;});
   chips("sMaeato",[["施工前","施工前"],["施工後","施工後"]],()=>sMaeato,v=>{sMaeato=v;});
   chips("sSub",SUBS.map(s=>[s,s]),()=>sSub,v=>{sSub=v;});
-  chips("sHon",[...MARU.slice(0,8)].map((c,i)=>[i+1,c+"本目"]),()=>sHon,v=>{sHon=v;});
-  chips("sAmae",[["圧縮前","圧縮前"],["圧縮後","圧縮後"]],()=>sAmae,v=>{sAmae=v;});
+  chips("sHon",[[0,"なし"],...[...MARU.slice(0,8)].map((c,i)=>[i+1,c+"本目"])],()=>sHon,v=>{sHon=v;});
+  chips("sKukanC",KUKAN.map(k=>[k,k]),()=>val("sKukan"),v=>{$("sKukan").value=v;localStorage.setItem("genbaS_sKukan",v);});
   $("sSeika").hidden=sCat!=="seika";$("sKiroku").hidden=sCat!=="kiroku";
-  $("sAsshuku").hidden=!(sCat==="kiroku"&&sSub==="圧縮");
-  $("sMemoBox").hidden=sCat==="seika"||(sCat==="kiroku"&&sSub==="圧縮");
-  // 施工前・施工後がそろっているか（このスマホで送った分だけ）
+  $("sAsshuku").hidden=!isAss();
+  $("sMemoBox").hidden=sCat==="seika"||isAss();
   if(sCat==="seika"){const s=pairSent();$("sPair").textContent=`このスマホから：施工前 ${s.includes("施工前")?"✓送った":"まだ"}／施工後 ${s.includes("施工後")?"✓送った":"まだ"}（同じ日・工事・場所・対象物で）`;}
   drawShots();drawBoard();
 }
 function drawShots(){
-  const el=$("sShots");el.innerHTML="";
-  sShots.forEach((p,i)=>{const b=document.createElement("div");b.className="slot has";
-    b.innerHTML=`<img src="${p.url}" alt="${i+1}枚目"><span class="nm">${i+1}枚目</span><button class="x" aria-label="${i+1}枚目をやめる">✕</button>`;
-    b.querySelector(".x").onclick=()=>{URL.revokeObjectURL(p.url);sShots.splice(i,1);drawShots();};el.appendChild(b);});
+  const el=$("sShots");el.innerHTML="";const spec=denshi?sekouSpec():null;
+  sShots.forEach((p,i)=>{const b=document.createElement("div");b.className="slot has";const src=spec?previewOf(p,spec):p.url;
+    b.innerHTML=`<img src="${src}" alt="${i+1}枚目"><span class="nm">${i+1}枚目</span><button class="x" aria-label="${i+1}枚目をやめる">✕</button>`+
+      (spec?`<button class="zm" aria-label="大きく見る">🔍</button><button class="cn" aria-label="看板の場所を変える">看板${CICON[p.corner||"右下"]}${p.corner||"右下"}</button>`:"");
+    b.querySelector(".x").onclick=()=>{URL.revokeObjectURL(p.url);sShots.splice(i,1);drawShots();};
+    if(spec){b.querySelector(".cn").onclick=()=>{nextCorner(p);drawShots();};b.querySelector(".zm").onclick=()=>zoom(src);b.querySelector("img").onclick=()=>zoom(src);}
+    el.appendChild(b);});
 }
 $("sShoot").onclick=()=>{if(sShots.length>=10){$("msg").textContent="1回に送れるのは10枚まで。いったん送ってから続きを撮ってください。";return;}$("sFile").click();};
-$("sFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;sShots.push({file:f,url:URL.createObjectURL(f)});drawShots();$("msg").textContent="";};
+$("sFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const p={file:f,url:URL.createObjectURL(f),corner:sShots.length?sShots[sShots.length-1].corner:"右下"};
+  sShots.push(p);drawShots();$("msg").textContent="";loadPhoto(p).then(drawShots).catch(()=>{});};
 
-// 覚えておく欄（圧縮責任者・電線種別などは毎回同じことが多い）
-const KEEP=["sKm","sPole","sTaisho","sDensen","sKan","sSekinin"];
-KEEP.forEach(id=>{$(id).value=localStorage.getItem("genbaS_"+id)||"";$(id).oninput=()=>{localStorage.setItem("genbaS_"+id,$(id).value.trim());$("msg").textContent="";drawSekou();};});
-$("sMemo").oninput=()=>drawBoard();
-// 前に入れた対象物・電線種別・接続管をえらべるように
+// 覚えておく欄（作業責任者・電線種別などは毎回同じことが多い）
+const KEEP=["sKm","sPole","sTaisho","sKukan","sSekinin","sDensen","sDensen2","sKan","sKan2","mon"];
+KEEP.forEach(id=>{$(id).value=localStorage.getItem("genbaS_"+id)||"";$(id).addEventListener("input",()=>{localStorage.setItem("genbaS_"+id,$(id).value.trim());$("msg").textContent="";
+  if(id==="sKukan")chips("sKukanC",KUKAN.map(k=>[k,k]),()=>val("sKukan"),v=>{$("sKukan").value=v;localStorage.setItem("genbaS_sKukan",v);});
+  if(id==="sKm"||id==="sPole"||id==="sTaisho")drawSekouPair();refresh();});});
+function drawSekouPair(){if(sCat==="seika"){const s=pairSent();$("sPair").textContent=`このスマホから：施工前 ${s.includes("施工前")?"✓送った":"まだ"}／施工後 ${s.includes("施工後")?"✓送った":"まだ"}（同じ日・工事・場所・対象物で）`;}}
+$("sMemo").oninput=()=>refresh();
+// 前に入れたものをえらべるように
 const HIST="genbaSHist";
 function hist(){try{return JSON.parse(localStorage.getItem(HIST)||"{}");}catch(e){return {};}}
-function drawHist(){const h=hist();[["dlTaisho","t"],["dlDensen","d"],["dlKan","k"]].forEach(([id,k])=>{$(id).innerHTML=(h[k]||[]).map(v=>`<option value="${v.replace(/"/g,"&quot;")}">`).join("");});}
+function drawHist(){const h=hist();const opt=a=>a.map(v=>`<option value="${String(v).replace(/"/g,"&quot;")}">`).join("");
+  [["dlTaisho","t"],["dlDensen","d"],["dlKan","k"]].forEach(([id,k])=>{$(id).innerHTML=opt(h[k]||[]);});
+  $("dlSize").innerHTML=opt([...new Set([...(h.z||[]),...L_SIZE])]);$("dlSekinin").innerHTML=opt([...new Set([...(h.s||[]),...SEKININ])]);
+  // ▾リストからえらぶ（リスト＋前に入れたもの）
+  const sel=(id,list,head)=>{$(id).innerHTML=`<option value="">▾ ${head}</option>`+[...new Set(list)].filter(Boolean).map(v=>`<option>${String(v).replace(/</g,"&lt;")}</option>`).join("");};
+  sel("pDensen",[...L_DENSEN,...(h.d||[])],"リストからえらぶ（電線）");sel("pDensen2",[...L_SIZE,...(h.z||[])],"リストからえらぶ（太さ）");
+  sel("pKan",[...L_KAN,...(h.k||[])],"リストからえらぶ（接続管）");sel("pKan2",[...L_SIZE,...(h.z||[])],"リストからえらぶ（太さ）");}
+[["pDensen","sDensen"],["pDensen2","sDensen2"],["pKan","sKan"],["pKan2","sKan2"]].forEach(([p,t])=>{$(p).onchange=()=>{if(!$(p).value)return;$(t).value=$(p).value;$(p).value="";$(t).dispatchEvent(new Event("input"));};});
 function addHist(k,v){if(!v)return;const h=hist();h[k]=[v,...(h[k]||[]).filter(x=>x!==v)].slice(0,15);localStorage.setItem(HIST,JSON.stringify(h));}
 drawHist();
 
-const val=id=>$(id).value.trim();
-function dayText(){const v=$("day").value;if(!v)return "";const [y,m,d]=v.split("-").map(Number);return `${y}年${m}月${d}日`+(jikan==="翌日"?"翌日":"");}
 function placeText(){return [val("sKm"),val("sPole")].filter(Boolean).join("　");}
 function catName(){return sCat==="sagyo"?"作業中":sCat==="seika"?sMaeato:sSub;}   // 写真帳の見出しのもと
-// 看板の中身（示方書：契約番号・契約件名・施工会社名・施工箇所・対象物の形状など。圧縮は いまの紙の看板と同じ項目）
-function boardLines(){
-  const no=koji?koji[0]:"",nm=koji?kLabel(koji):"";
-  if(sCat==="kiroku"&&sSub==="圧縮")return [
-    ["工事番号",no],["工事件名",nm],["施工箇所",val("sKm")],["電柱番号",val("sPole")+(sHon?" "+MARU[sHon-1]:"")],
-    ["電線種別",val("sDensen")],["接続管種別",val("sKan")],["圧縮責任者",val("sSekinin")],["状態",sAmae],["施工日",dayText()],["施工会社",COMPANY]];
+// 看板の中身（示方書：契約番号・契約件名・施工会社名・施工箇所・対象物の形状など。圧縮は 圧縮看板.xlsx の形）
+function sekouSpec(){
+  if(isAss())return {type:"asshuku",no:fullNo(koji),kukan:val("sKukan"),pole:val("sPole"),sekinin:val("sSekinin"),densen:[val("sDensen"),val("sDensen2")],kan:[val("sKan"),val("sKan2")],company};
   const t=val("sTaisho"),memo=val("sMemo");
   const obj=sCat==="seika"?(t+(sMaeato?`（${sMaeato}）`:"")):sCat==="sagyo"?(t?t+"（作業中）":"作業中"):[sSub,t,memo].filter(Boolean).join("　");
-  return [["工事番号",no],["工事件名",nm],["施工箇所",placeText()],["対象物",obj],["施工日",dayText()],["施工会社",COMPANY]];
+  return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["施工箇所",placeText()],["対象物",obj],["施工日",dayText()],["施工会社",company]]};
 }
-// 看板をかく（写真の右下）。W,H＝写真の大きさ
-function paintBoard(cx,W,H,lines){
-  const bw=Math.round(W*(W>=H?0.44:0.62)),fs=Math.max(12,Math.round(bw/19)),pad=Math.round(fs*0.45),lw=Math.round(fs*5.6),lh=Math.round(fs*1.32);
-  const font=(b)=>`${b?700:500} ${fs}px "Noto Sans JP",sans-serif`;
-  cx.font=font(false);
-  const wrap=s=>{const out=[];let cur="";for(const ch of String(s||"")){if(cx.measureText(cur+ch).width>bw-lw-pad*2&&cur){out.push(cur);cur=ch;}else cur+=ch;}out.push(cur);return out.slice(0,3);};
-  const rows=lines.map(([k,v])=>[k,wrap(v)]);
-  const bh=rows.reduce((a,[,v])=>a+v.length*lh+pad,pad);
-  const m=Math.round(W*0.015),x=W-bw-m,y=H-bh-m;
-  cx.fillStyle="#1d4d33";cx.fillRect(x,y,bw,bh);
-  cx.strokeStyle="#fff";cx.lineWidth=Math.max(2,fs/8);cx.strokeRect(x,y,bw,bh);
-  cx.textBaseline="top";let yy=y+pad;
-  rows.forEach(([k,v],i)=>{
-    cx.fillStyle="#fff";cx.font=font(true);cx.fillText(k,x+pad,yy);
-    cx.font=font(false);v.forEach((s,j)=>cx.fillText(s,x+lw,yy+j*lh));
-    yy+=v.length*lh+pad;
-    if(i<rows.length-1){cx.globalAlpha=.45;cx.fillRect(x+pad/2,yy-pad/2,bw-pad,1);cx.globalAlpha=1;}
-  });
-  cx.globalAlpha=.6;cx.fillRect(x+lw-pad/2,y+pad/2,1,bh-pad);cx.globalAlpha=1;
-}
-// 見本：横長の写真（1600×1200）の右下に入るのと同じ形を、看板のところだけ見せる
+// 看板の見本（電子看板 あり のとき）
 function drawBoard(){
-  if(mode!=="sekou")return;
-  const c=$("sBoard"),W=1600,H=1200,tmp=document.createElement("canvas");tmp.width=W;tmp.height=H;
-  const t=tmp.getContext("2d");paintBoard(t,W,H,boardLines());
-  // 看板のところだけ切り出す（右下）
-  const bw=Math.round(W*0.44),sx=W-bw-Math.round(W*0.015)-4;
-  let top=H;const d=t.getImageData(W-30,0,1,H).data;for(let yy=0;yy<H;yy++){if(d[yy*4+3]){top=yy;break;}}
-  const sy=Math.max(0,top-4),sh=H-sy;c.width=W-sx;c.height=sh;c.getContext("2d").drawImage(tmp,sx,sy,W-sx,sh,0,0,W-sx,sh);
+  if(!denshi)return;
+  const spec=mode==="sekou"?sekouSpec():toolSpec("前");
+  $("boardHead").textContent=mode==="sekou"?(isAss()?"看板の見本（圧縮看板）":"看板の見本"):"看板の見本（工具チェック「前」。「後」は 搬出後）";
+  const bc=boardFor(spec,1600,1200),c=$("sBoard");c.width=bc.width;c.height=bc.height;c.getContext("2d").drawImage(bc,0,0);
 }
-document.fonts&&document.fonts.ready.then(drawBoard);
-// 写真をちぢめて、看板つき と 元（看板なし）の2つにする
-function burn(p,lines){return new Promise((ok,ng)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height));
-  const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);const cx=c.getContext("2d");cx.drawImage(img,0,0,c.width,c.height);
-  const raw=c.toDataURL("image/jpeg",0.85);paintBoard(cx,c.width,c.height,lines);ok({b64:c.toDataURL("image/jpeg",0.85),raw});};img.onerror=ng;img.src=p.url;});}
+document.fonts&&document.fonts.ready.then(()=>{drawBoard();drawSlots();drawShots();});
 
 const SSENT="genbaSSent";
 function pairKey(){return [$("day").value,jikan,koji?koji[0]+koji[1]+(koji[2]||""):"",val("sKm"),val("sPole"),val("sTaisho")].join("|");}
@@ -433,37 +540,39 @@ async function sendSekou(){
   if(sCat==="seika"&&!sMaeato)why.push("施工前か施工後か");
   if(sCat==="seika"&&!val("sTaisho"))why.push("対象物");
   if(sCat==="kiroku"&&!sSub)why.push("何の記録か");
-  const ass=sCat==="kiroku"&&sSub==="圧縮";
-  if(ass){if(!val("sPole"))why.push("電柱番号");if(!sHon)why.push("何本目");if(!val("sDensen"))why.push("電線種別");if(!val("sKan"))why.push("接続管種別");if(!val("sSekinin"))why.push("圧縮責任者");if(!sAmae)why.push("圧縮前か後か");}
+  const ass=isAss();
+  if(ass){if(!val("sPole"))why.push("電柱番号");if(!val("sDensen"))why.push("電線種別");
+    if(denshi){if(!val("sKukan"))why.push("区間");if(!val("sSekinin"))why.push("作業責任者");if(!val("sKan"))why.push("接続管種別");}}
   if(!sShots.length)why.push("写真");
   if(!me.name)why.push("送る人の名前");
   if(why.length){$("msg").textContent="まだ入っていません："+why.join("・");return;}
-  const lines=boardLines();
+  const spec=denshi?sekouSpec():null;
   const [y,m,d]=$("day").value.split("-").map(Number);
   const text=["【施工記録】"+`${m}/${d} ${jikan}`,"工事："+kLabel(koji)+(koji[0]?"（"+koji[0]+"）":"")].concat(nendo?["年度：令"+nendo.slice(1)+"年度"]:[],
-    ["施工箇所："+placeText(),"写真："+CATS.find(c=>c[0]===sCat)[1].replace(/（.*/,"")+"・"+catName()+(ass?`（${MARU[sHon-1]}本目）`:"")+"　"+sShots.length+"枚",
-     "対象物："+(val("sTaisho")||"―"),"送った人："+me.name]).join("\n");
+    ["施工箇所："+placeText(),"写真："+CATS.find(c=>c[0]===sCat)[1].replace(/（.*/,"")+"・"+catName()+(ass&&sHon?`（${MARU[sHon-1]}本目）`:"")+"　"+sShots.length+"枚",
+     "対象物："+(val("sTaisho")||"―"),"看板："+(denshi?"電子看板あり（"+company+"）":"なし"),"送った人："+me.name]).join("\n");
   if(!GAS_URL){show("<b>試作なので、まだ送っていません。</b>",text);return;}
   busy=true;$("sendBtn").disabled=true;$("msg").textContent="送っています…（写真が多いと少しかかります）";
   try{
-    const photos=[];for(const p of sShots)photos.push(await burn(p,lines));
+    const photos=[];for(const p of sShots)photos.push(await burn(p,spec));
     const body={key:KEY,mode:"sekou",who:me.name,userId:me.id,kojiNo:koji[0],kojiName:koji[1],gise:koji[2]||"",day:$("day").value,jikan,nendo,
       km:val("sKm"),pole:val("sPole"),cat:sCat,sub:sCat==="seika"?sMaeato:sCat==="kiroku"?sSub:"",taisho:val("sTaisho"),memo:$("sMemoBox").hidden?"":val("sMemo"),
-      hon:ass?sHon:"",densen:ass?val("sDensen"):"",kan:ass?val("sKan"):"",sekinin:ass?val("sSekinin"):"",amae:ass?sAmae:"",board:lines.map(r=>r.join("：")).join(" / "),photos};
+      hon:ass&&sHon?sHon:"",densen:ass?[val("sDensen"),val("sDensen2")].filter(Boolean).join(" "):"",kan:ass?[val("sKan"),val("sKan2")].filter(Boolean).join(" "):"",
+      sekinin:ass?val("sSekinin"):"",kukan:ass?val("sKukan"):"",amae:"",board:spec?boardText(spec):"",denshi:denshi?"あり":"なし",company,kojiFull:fullNo(koji),photos};
     const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
     const j=await r.json();
     if(!j.ok)throw new Error(j.why||"受け取り口でエラー");
     if(sCat==="seika"){const all=JSON.parse(localStorage.getItem(SSENT)||"{}"),k=pairKey();all[k]=[...new Set([...(all[k]||[]),sMaeato])];
       const lim=iso(new Date(Date.now()-60*864e5));Object.keys(all).forEach(x=>{if(x.split("|")[0]<lim)delete all[x];});localStorage.setItem(SSENT,JSON.stringify(all));}
-    addHist("t",val("sTaisho"));if(ass){addHist("d",val("sDensen"));addHist("k",val("sKan"));}drawHist();
+    addHist("t",val("sTaisho"));if(ass){addHist("d",val("sDensen"));addHist("k",val("sKan"));addHist("z",val("sDensen2"));addHist("z",val("sKan2"));addHist("s",val("sSekinin"));}drawHist();
     sShots.forEach(p=>URL.revokeObjectURL(p.url));sShots=[];$("sMemo").value="";drawSekou();
     $("msg").textContent="";show("<b>送りました。</b>",text);
   }catch(err){
     $("msg").textContent="送れませんでした。電波のいいところで、もう一度「送る」を押してください。（"+err.message+"）";
   }finally{busy=false;$("sendBtn").disabled=false;}
 }
-// 翌日/昼・施工日・工事を変えたら看板の見本も直す
-$("jikan").addEventListener("click",()=>drawSekou());$("day").addEventListener("change",()=>drawSekou());$("koji").addEventListener("click",()=>drawSekou());
+// 翌日/昼・施工日・工事を変えたら看板も直す
+$("jikan").addEventListener("click",()=>refresh());$("day").addEventListener("change",()=>{drawSekouPair();refresh();});$("koji").addEventListener("click",()=>refresh());
 setMode(mode);drawSekou();
 </script>
 </body>
