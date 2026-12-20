@@ -36,6 +36,7 @@ button:disabled{opacity:.35;cursor:default}
 .kojiNow b{flex:1;font-size:16px}
 .kojiNow small{display:block;font-size:12px;color:var(--mut);font-weight:400}
 .jikan button{min-height:56px;font-size:19px}
+.kai button{min-height:50px;font-size:17px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .grp{margin-top:14px}
 .grp:first-child{margin-top:0}
@@ -74,6 +75,9 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <p class="step">② 施工日</p>
  <input type="date" id="day">
  <div class="chips jikan row2" id="jikan"></div>
+ <p class="step" style="margin-top:12px">何箇所目の作業？</p>
+ <div class="chips kai" id="kai"></div>
+ <p class="hint">ふつうは「1箇所目」のまま。同じ日・同じ工事で、別の場所の台帳をもう1枚作るときだけ「2箇所目」。</p>
  <div id="nendoBox" hidden>
   <p class="step" style="margin-top:12px">どっちの年度の工事？（3月だけ）</p>
   <div class="chips jikan row2" id="nendo"></div>
@@ -177,13 +181,17 @@ function drawNendo(){
   [["今年度",f],["来年度",f+1]].forEach(([lb,n])=>{const b=document.createElement("button");b.textContent=`${lb}（令${n}年度）`;b.setAttribute("aria-pressed",nendo==="R"+n);
     b.onclick=()=>{nendo="R"+n;drawNendo();};$("nendo").appendChild(b);});
 }
-$("day").onchange=()=>{drawNendo();drawSlots();};
+$("day").onchange=()=>{drawNendo();setKai(1);};
 drawNendo();
 ["翌日","昼"].forEach(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed","false");
   b.onclick=()=>{jikan=v;[...$("jikan").children].forEach(x=>x.setAttribute("aria-pressed",x===b));drawSlots();};$("jikan").appendChild(b);});
+// 何箇所目（同じ日・同じ工事で台帳を分けたいとき。2026-12-20 水野さん）。開くたび・施工日を変えるたびに1箇所目にもどす
+let kai=1;
+function setKai(n){kai=n;[...$("kai").children].forEach((x,i)=>x.setAttribute("aria-pressed",i+1===n));drawSlots();}
+[1,2,3].forEach(n=>{const b=document.createElement("button");b.textContent=n+"箇所目";b.setAttribute("aria-pressed",n===1);b.onclick=()=>setKai(n);$("kai").appendChild(b);});
 
 // --- 写真のボタン ---
-function sentKey(){return [$("day").value,jikan,koji?koji[0]+koji[1]+(koji[2]||""):""].join("|");}
+function sentKey(){return [$("day").value,jikan,koji?koji[0]+koji[1]+(koji[2]||""):""].join("|")+(kai>1?"|"+kai:"");}
 function sentList(){try{return (JSON.parse(localStorage.getItem(SENT)||"{}")[sentKey()])||[];}catch(e){return [];}}
 function drawSlots(){
   const sent=sentList();
@@ -232,13 +240,13 @@ $("sendBtn").onclick=async()=>{
   const kindName=k=>KINDS.find(g=>g.k===k).name;
   const list=keys.map(k=>{const [g,s]=k.split("|");return kindName(g)+" "+s;});
   const [y,m,d]=$("day").value.split("-").map(Number);
-  const text=["【現場写真】"+`${m}/${d} ${jikan}`,"工事："+kLabel(koji)+(koji[0]?"（"+koji[0]+"）":"")].concat(nendo?["年度：令"+nendo.slice(1)+"年度"]:[],["写真："+list.join("、"),"送った人："+me.name]).join("\n");
+  const text=["【現場写真】"+`${m}/${d} ${jikan}`+(kai>1?`（${kai}箇所目）`:""),"工事："+kLabel(koji)+(koji[0]?"（"+koji[0]+"）":"")].concat(nendo?["年度：令"+nendo.slice(1)+"年度"]:[],["写真："+list.join("、"),"送った人："+me.name]).join("\n");
   if(!GAS_URL){show("<b>試作なので、まだ送っていません。</b><br>本番では、写真が会社のGoogleドライブに入り、パソコンで台帳の形にして印刷します。",text);return;}
   busy=true;$("sendBtn").disabled=true;$("msg").textContent="送っています…（写真が多いと少しかかります）";
   try{
     const photos=[];for(const k of keys){const [g,s]=k.split("|");photos.push({kind:g,slot:s,b64:await shrink(shots[k])});}
     const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify({key:KEY,who:me.name,userId:me.id,kojiNo:koji[0],kojiName:koji[1],gise:koji[2]||"",day:$("day").value,jikan,nendo,photos})});
+      body:JSON.stringify({key:KEY,who:me.name,userId:me.id,kojiNo:koji[0],kojiName:koji[1],gise:koji[2]||"",day:$("day").value,jikan,nendo,kai,photos})});
     const j=await r.json();
     if(!j.ok)throw new Error(j.why||"受け取り口でエラー");
     // 送ったところを覚える（✓を出す。古い日の分は10日でわすれる）
