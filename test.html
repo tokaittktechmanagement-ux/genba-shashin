@@ -535,7 +535,7 @@ function catName(){return sCat==="sagyo"?"作業中":sCat==="seika"?sMaeato:sCat
 function sekouSpec(){
   if(isAss())return {type:"asshuku",no:fullNo(koji),kukan:val("sKukan"),pole:val("sPole"),sekinin:val("sSekinin"),densen:[val("sDensen"),val("sDensen2")],kan:[val("sKan"),val("sKan2")],company};
   const t=val("sTaisho"),memo=val("sMemo");
-  const obj=sCat==="seika"?(t+(sMaeato?`（${sMaeato}）`:"")):sCat==="sagyo"?(t?t+"（作業中）":"作業中"):[sSub,t,memo].filter(Boolean).join("　");
+  const obj=sCat==="seika"?(t+(sMaeato?`（${sMaeato}）`:"")):sCat==="sagyo"?(t?t+"（作業中）":"作業中"):[sSub==="その他"?"":sSub,t,memo].filter(Boolean).join("　");   // その他 は看板に出さない（空白。入れた工事内容・メモだけ。2026-12-21 水野さん）
   return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["場所",placeText()],["工事内容",obj],["施工日",dayText()],["施工会社",company]]};
 }
 // 看板の見本（電子看板 あり のとき）
