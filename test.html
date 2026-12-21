@@ -63,8 +63,11 @@ body[data-m=genba] .m-sekou,body[data-m=sekou] .m-genba{display:none!important}
 .lb{display:block;font-size:14px;font-weight:600;margin:8px 0 2px}
 .lb input{margin-top:2px;font-weight:400}
 .slot .cn,.slot .zm{position:absolute;min-height:30px;padding:0 8px;font-size:13px;z-index:1;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;border:0}
-.slot .cn{bottom:30px;right:4px}
-.slot .sz{position:absolute;min-height:30px;padding:0 8px;font-size:13px;z-index:1;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;border:0;bottom:30px;left:4px}
+.slot .cn{top:84px;right:4px}
+.slot .nb{min-height:32px;padding:0 12px;margin:0 0 6px;font-size:13px;border-radius:8px;background:#334155;color:#fff;border:0}
+.slot .nb.off{background:#b45309}
+.slot .dt{font-size:12px;color:#555;padding:0 4px 4px}
+.slot .sz{position:absolute;min-height:30px;padding:0 8px;font-size:13px;z-index:1;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;border:0;top:84px;left:4px}
 #zoomBtns{margin:10px 0 0}
 #zoomBtns button{min-height:50px;font-size:16px}
 .slot .zm{top:4px;left:4px;width:34px;padding:0}
@@ -80,7 +83,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 </head>
 <body>
 <main>
-<h1>現場写真 <small style="font-size:14px;color:var(--red)">試し用</small></h1>
+<h1>現場写真（試し用）</h1>
 <p class="sub">何の写真かのボタンを押して撮って、送るだけ。<br>会社のパソコンで、いつもの台帳の形にして印刷します。</p>
 
 <div class="chips mode" id="mode">
@@ -167,11 +170,13 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 </section>
 
 <section class="pan m-sekou">
- <p class="step">⑤ 撮る（何枚でも。1回に10枚まで）</p>
+ <p class="step">⑤ 撮る・えらぶ（何枚でも。1回に10枚まで）</p>
  <button class="dark" id="sShoot" style="width:100%;min-height:60px;font-size:19px">📷 撮る</button>
  <input type="file" id="sFile" accept="image/*" capture="environment" hidden>
+ <button class="dark" id="sPick" style="width:100%;margin-top:8px">🗂 デジカメ・パソコンの写真をえらぶ（何枚かまとめて）</button>
+ <input type="file" id="sPickFile" accept="image/*" multiple hidden>
  <div class="slots" id="sShots" style="margin-top:10px"></div>
- <p class="hint">電子看板「あり」のときは、撮った写真に看板をのせて見せます。かぶっていたら、写真の上の「看板↘」で場所、「小・中・大」で大きさを変えるか、撮りなおす。🔍で大きく見て、そこでも変えられます。<br>寸法がいるものは、スケール・箱尺を入れて撮る。</p>
+ <p class="hint">電子看板「あり」のときは、撮った写真に看板をのせて見せます。かぶっていたら、写真の上の「看板↘」で場所、「小・中・大」で大きさを変えるか、撮りなおす。🔍で大きく見て、そこでも変えられます。<br>寸法がいるものは、スケール・箱尺を入れて撮る。<br>デジカメの写真は、パソコンでこのページを開いて「🗂 えらぶ」で SDカードの写真をえらぶ。紙の看板が写っている写真は、写真の上の「看板あり」を押して「看板なし」にする。</p>
 </section>
 
 <section class="pan m-genba">
@@ -496,17 +501,39 @@ function drawSekou(){
 }
 function drawShots(){
   const el=$("sShots");el.innerHTML="";const spec=denshi?sekouSpec():null;
-  sShots.forEach((p,i)=>{const b=document.createElement("div");b.className="slot has";const src=spec?previewOf(p,spec):p.url;
-    b.innerHTML=`<img src="${src}" alt="${i+1}枚目"><span class="nm">${i+1}枚目</span><button class="x" aria-label="${i+1}枚目をやめる">✕</button>`+
-      (spec?`<button class="zm" aria-label="大きく見る">🔍</button><button class="sz" aria-label="看板の大きさを変える">${psize(p)}</button><button class="cn" aria-label="看板の場所を変える">${cnLabel(p)}</button>`:"");
+  sShots.forEach((p,i)=>{const b=document.createElement("div");b.className="slot has";const sp=spec&&!p.noBoard?spec:null;const src=sp?previewOf(p,sp):p.url;
+    b.innerHTML=`<img src="${src}" alt="${i+1}枚目"><span class="nm">${i+1}枚目</span>`+(p.shot?`<span class="dt">撮影 ${+p.shot.d.slice(5,7)}/${+p.shot.d.slice(8)} ${p.shot.t}</span>`:"")+`<button class="x" aria-label="${i+1}枚目をやめる">✕</button>`+
+      (spec?`<button class="nb${p.noBoard?" off":""}" aria-label="この写真に看板を入れるか">${p.noBoard?"看板なし":"看板あり"}</button>`:"")+
+      (sp?`<button class="zm" aria-label="大きく見る">🔍</button><button class="sz" aria-label="看板の大きさを変える">${psize(p)}</button><button class="cn" aria-label="看板の場所を変える">${cnLabel(p)}</button>`:"");
     b.querySelector(".x").onclick=()=>{URL.revokeObjectURL(p.url);sShots.splice(i,1);drawShots();};
-    if(spec){b.querySelector(".cn").onclick=()=>{nextCorner(p);drawShots();};b.querySelector(".sz").onclick=()=>{nextSize(p);drawShots();};
+    if(spec)b.querySelector(".nb").onclick=()=>{p.noBoard=!p.noBoard;drawShots();};   // 写真ごとに看板を入れる・入れない（紙の看板が写っているデジカメの写真など。2026-12-21 水野さん）
+    if(sp){b.querySelector(".cn").onclick=()=>{nextCorner(p);drawShots();};b.querySelector(".sz").onclick=()=>{nextSize(p);drawShots();};
       const z=()=>zoom(p,sekouSpec,drawShots);b.querySelector(".zm").onclick=z;b.querySelector("img").onclick=z;}
     el.appendChild(b);});
 }
 $("sShoot").onclick=()=>{if(sShots.length>=10){$("msg").textContent="1回に送れるのは10枚まで。いったん送ってから続きを撮ってください。";return;}$("sFile").click();};
 $("sFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const p={file:f,url:URL.createObjectURL(f),corner:sShots.length?sShots[sShots.length-1].corner:"右下"};
   sShots.push(p);drawShots();$("msg").textContent="";loadPhoto(p).then(drawShots).catch(()=>{});};
+// デジカメ・パソコンの写真をまとめてえらぶ（2026-12-21 水野さん。RICOH の RIMG….JPG など）。撮影日時は写真の中（Exif）から読む
+$("sPick").onclick=()=>{if(sShots.length>=10){$("msg").textContent="1回に送れるのは10枚まで。いったん送ってから続きをえらんでください。";return;}$("sPickFile").click();};
+$("sPickFile").onchange=e=>{const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,"ja",{numeric:true}));e.target.value="";if(!fs.length)return;
+  const room=10-sShots.length,use=fs.slice(0,room);
+  const nb=sShots.length?!!sShots[sShots.length-1].noBoard:false,cn=sShots.length?sShots[sShots.length-1].corner:"右下";
+  use.forEach(f=>{const p={file:f,url:URL.createObjectURL(f),corner:cn,noBoard:nb};sShots.push(p);
+    loadPhoto(p).then(drawShots).catch(()=>{});readShot(f).then(t=>{if(t){p.shot=t;drawShots();checkShotDay();}});});
+  drawShots();$("msg").textContent=fs.length>room?`1回に送れるのは10枚までなので、はじめの${room}枚だけ入れました。送ったあと、残りをえらんでください。`:"";};
+function readShot(f){return f.slice(0,262144).arrayBuffer().then(buf=>{const v=new DataView(buf);if(v.byteLength<4||v.getUint16(0)!==0xFFD8)return null;let o=2;
+  while(o+10<v.byteLength){const mk=v.getUint16(o),len=v.getUint16(o+2);
+    if(mk===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,u16=x=>v.getUint16(t+x,le),u32=x=>v.getUint32(t+x,le);
+      const find=(ifd,tag)=>{const n=u16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12;if(u16(e)===tag)return e;}return -1;};
+      const i0=u32(4),ex=find(i0,0x8769);let s=ex>=0?find(u32(ex+8),0x9003):-1;if(s<0)s=find(i0,0x0132);if(s<0)return null;
+      const off=u32(s+8);let str="";for(let k=0;k<19;k++)str+=String.fromCharCode(v.getUint8(t+off+k));
+      const m=str.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2})/);return m?{d:`${m[1]}-${m[2]}-${m[3]}`,t:`${m[4]}:${m[5]}`}:null;}
+    if((mk&0xFF00)!==0xFF00)break;o+=2+len;}return null;}).catch(()=>null);}
+function checkShotDay(){const ds=[...new Set(sShots.filter(p=>p.shot).map(p=>p.shot.d))],day=$("day").value;
+  const next=day?iso(new Date(new Date(day+"T12:00").getTime()+864e5)):"";   // 翌日（夜）の作業は、0時をこえた次の日の写真もOK
+  if(!ds.length||ds.every(d=>d===day||(jikan==="翌日"&&d===next)))return;
+  $("msg").textContent=`※ 写真の撮影日（${ds.map(d=>+d.slice(5,7)+"/"+ +d.slice(8)).join("・")}）と施工日（${+day.slice(5,7)}/${+day.slice(8)}）がちがいます。施工日をたしかめてください（夜の作業で日付が変わっただけならそのままでOK）。`;}
 
 // 覚えておく欄（作業責任者・電線種別などは毎回同じことが多い）
 const KEEP=["sKm","sPole","sTaisho","sKukan","sSekinin","sDensen","sDensen2","sKan","sKan2","mon"];
@@ -572,11 +599,11 @@ async function sendSekou(){
   const [y,m,d]=$("day").value.split("-").map(Number);
   const text=["【施工記録】"+`${m}/${d} ${jikan}`,"工事："+kLabel(koji)+(koji[0]?"（"+koji[0]+"）":"")].concat(nendo?["年度：令"+nendo.slice(1)+"年度"]:[],
     ["場所："+placeText(),"写真："+CATS.find(c=>c[0]===sCat)[1].replace(/（.*/,"")+"・"+catName()+(ass&&sHon?`（${MARU[sHon-1]}本目）`:"")+"　"+sShots.length+"枚",
-     "工事内容："+(val("sTaisho")||"―"),"看板："+(denshi?"電子看板あり（"+company+"）":"なし"),"送った人："+me.name]).join("\n");
+     "工事内容："+(val("sTaisho")||"―"),"看板："+(denshi?"電子看板あり（"+company+"）"+(sShots.some(p=>p.noBoard)?`・うち${sShots.filter(p=>p.noBoard).length}枚は看板なし`:""):"なし"),"送った人："+me.name]).join("\n");
   if(!GAS_URL){show("<b>試作なので、まだ送っていません。</b>",text);return;}
   busy=true;$("sendBtn").disabled=true;$("msg").textContent="送っています…（写真が多いと少しかかります）";
   try{
-    const photos=[];for(const p of sShots)photos.push(await burn(p,spec));
+    const photos=[];for(const p of sShots)photos.push(await burn(p,p.noBoard?null:spec));
     const body={key:KEY,mode:"sekou",who:me.name,userId:me.id,kojiNo:koji[0],kojiName:koji[1],gise:koji[2]||"",day:$("day").value,jikan,nendo,
       km:val("sKm"),pole:val("sPole"),cat:sCat==="asshuku"?"kiroku":sCat,sub:sCat==="seika"?sMaeato:sCat==="asshuku"?"圧縮":sCat==="kiroku"?sSub:"",taisho:val("sTaisho"),memo:$("sMemoBox").hidden?"":val("sMemo"),
       hon:ass&&sHon?sHon:"",densen:ass?[val("sDensen"),val("sDensen2")].filter(Boolean).join(" "):"",kan:ass?[val("sKan"),val("sKan2")].filter(Boolean).join(" "):"",
