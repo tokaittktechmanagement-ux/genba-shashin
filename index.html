@@ -146,8 +146,9 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <p class="step">④ 何の写真？</p>
  <div class="chips jikan" id="sCat"></div>
  <div id="sSeika" hidden>
-  <p class="step" style="margin-top:12px">施工前？施工後？</p>
-  <div class="chips jikan row2" id="sMaeato" style="margin-top:0"></div>
+  <p class="step" style="margin-top:12px">施工前？施工中？施工後？</p>
+  <div class="chips jikan" id="sMaeato" style="margin-top:0"></div>
+  <p class="hint">同じ場所・同じ工事内容の 施工前・施工中・施工後 は、別の日に撮っても写真帳の同じ用紙にならびます。</p>
   <p class="hint" id="sPair"></p>
  </div>
  <div id="sKiroku" hidden>
@@ -512,7 +513,7 @@ let sPat=PATS.some(x=>x[0]===localStorage.getItem("genbaSPat"))?localStorage.get
 function stageAt(i){const l=PATS.find(x=>x[0]===sPat)[2];return l[Math.min(i,l.length-1)];}
 function drawSekou(){
   chips("sCat",CATS,()=>sCat,v=>{sCat=v;});
-  chips("sMaeato",[["施工前","施工前"],["施工後","施工後"]],()=>sMaeato,v=>{sMaeato=v;});
+  chips("sMaeato",[["施工前","施工前"],["施工中","施工中"],["施工後","施工後"]],()=>sMaeato,v=>{sMaeato=v;});
   chips("sSub",SUBS.map(s=>[s,s]),()=>sSub,v=>{sSub=v;});
   chips("sHon",[[0,"なし"],...[...MARU.slice(0,8)].map((c,i)=>[i+1,c+"本目"])],()=>sHon,v=>{sHon=v;});
   chips("sPat",PATS.map(x=>[x[0],x[1]]),()=>sPat,v=>{sPat=v;localStorage.setItem("genbaSPat",v);sShots.forEach((p,i)=>p.stage=stageAt(i));});
@@ -520,7 +521,7 @@ function drawSekou(){
   $("sSeika").hidden=sCat!=="seika";$("sKiroku").hidden=sCat!=="kiroku";
   $("sAsshuku").hidden=!isAss();
   $("sMemoBox").hidden=sCat==="seika"||isAss();
-  if(sCat==="seika"){const s=pairSent();$("sPair").textContent=`このスマホから：施工前 ${s.includes("施工前")?"✓送った":"まだ"}／施工後 ${s.includes("施工後")?"✓送った":"まだ"}（同じ日・工事・場所・工事内容で）`;}
+  if(sCat==="seika")$("sPair").textContent=pairText();
   drawShots();drawBoard();
 }
 function drawShots(){
@@ -568,7 +569,7 @@ KEEP.forEach(id=>{$(id).value=localStorage.getItem("genbaS_"+id)||"";$(id).addEv
   if(id==="sKm"||id==="sPole"||id==="sTaisho")drawSekouPair();refresh();});});
 // 場所は1つの欄にした（2026-12-22 水野さん）。前にキロ程の欄に入れていたものは、場所の欄にうつす
 if(val("sKm")){if(!val("sPole")){$("sPole").value=val("sKm");localStorage.setItem("genbaS_sPole",val("sKm"));}$("sKm").value="";localStorage.removeItem("genbaS_sKm");}
-function drawSekouPair(){if(sCat==="seika"){const s=pairSent();$("sPair").textContent=`このスマホから：施工前 ${s.includes("施工前")?"✓送った":"まだ"}／施工後 ${s.includes("施工後")?"✓送った":"まだ"}（同じ日・工事・場所・工事内容で）`;}}
+function drawSekouPair(){if(sCat==="seika")$("sPair").textContent=pairText();}
 $("sMemo").oninput=()=>refresh();
 // 前に入れたものをえらべるように
 const HIST="genbaSHist";
@@ -608,8 +609,10 @@ function drawBoard(){
 document.fonts&&document.fonts.ready.then(()=>{drawBoard();drawSlots();drawShots();});
 
 const SSENT="genbaSSent";
-function pairKey(){return [$("day").value,jikan,koji?koji[0]+koji[1]+(koji[2]||""):"",val("sKm"),val("sPole"),val("sTaisho")].join("|");}
-function pairSent(){try{return (JSON.parse(localStorage.getItem(SSENT)||"{}")[pairKey()])||[];}catch(e){return [];}}
+// 施工前・施工中・施工後 を送ったか（同じ工事・場所・工事内容で。別の日に撮ることもあるので日付は見ない。2026-12-22 水野さん）
+function pairKey(){return ["p",koji?koji[0]+koji[1]+(koji[2]||""):"",val("sKm"),val("sPole"),val("sTaisho")].join("|");}
+function pairSent(){try{const v=JSON.parse(localStorage.getItem(SSENT)||"{}")[pairKey()];return (v&&v.s)||[];}catch(e){return [];}}
+function pairText(){const s=pairSent(),m=x=>x+" "+(s.includes(x)?"✓送った":"まだ");return "このスマホから："+m("施工前")+"／"+(s.includes("施工中")?m("施工中")+"／":"")+m("施工後")+"（同じ工事・場所・工事内容で）";}
 
 async function sendSekou(){
   const why=[];
@@ -644,8 +647,8 @@ async function sendSekou(){
     const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
     const j=await r.json();
     if(!j.ok)throw new Error(j.why||"受け取り口でエラー");
-    if(sCat==="seika"){const all=JSON.parse(localStorage.getItem(SSENT)||"{}"),k=pairKey();all[k]=[...new Set([...(all[k]||[]),sMaeato])];
-      const lim=iso(new Date(Date.now()-60*864e5));Object.keys(all).forEach(x=>{if(x.split("|")[0]<lim)delete all[x];});localStorage.setItem(SSENT,JSON.stringify(all));}
+    if(sCat==="seika"){const all=JSON.parse(localStorage.getItem(SSENT)||"{}"),k=pairKey(),o=all[k]&&all[k].s?all[k]:{s:[]};all[k]={s:[...new Set([...o.s,sMaeato])],d:$("day").value};
+      const lim=iso(new Date(Date.now()-90*864e5));Object.keys(all).forEach(x=>{if(!all[x]||!all[x].d||all[x].d<lim)delete all[x];});localStorage.setItem(SSENT,JSON.stringify(all));}
     addHist("t",val("sTaisho"));if(ass){addHist("d",val("sDensen"));addHist("k",val("sKan"));addHist("z",val("sDensen2"));addHist("z",val("sKan2"));addHist("s",val("sSekinin"));}drawHist();
     sShots.forEach(p=>URL.revokeObjectURL(p.url));sShots=[];$("sMemo").value="";drawSekou();
     $("msg").textContent="";show("<b>送りました。</b>",text);
