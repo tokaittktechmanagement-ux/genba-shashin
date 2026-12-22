@@ -181,11 +181,6 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 </section>
 
 <section class="pan m-sekou">
- <button type="button" id="sShare">📤 この看板を配る（入れた中身をリンクで送る）</button>
- <p class="hint" id="sShareMsg">ここまで入れた中身（工事・施工日・場所・何の写真か・工事内容・圧縮の項目など）がリンクになります。LINE WORKS などで送ると、開いた人は入れなくても同じ中身になり、写真を撮るだけで送れます。</p>
-</section>
-
-<section class="pan m-sekou">
  <p class="step">⑤ 撮る・えらぶ（何枚でも。1回に10枚まで）</p>
  <button class="dark" id="sShoot" style="width:100%;min-height:60px;font-size:19px">📷 撮る</button>
  <input type="file" id="sFile" accept="image/*" capture="environment" hidden>
@@ -208,6 +203,11 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <p class="hint">はじめの1回だけ入れれば、次からは自動で入ります。</p>
  <p class="msg" id="msg" role="status"></p>
  <button class="send redbtn" id="sendBtn">送る</button>
+</section>
+
+<section class="pan m-sekou">
+ <button type="button" id="sShare">📤 この看板を配る（入れた中身をリンクで送る）</button>
+ <p class="hint" id="sShareMsg">ここまで入れた中身（工事・施工日・場所・何の写真か・工事内容・圧縮の項目など）がリンクになります。LINE WORKS などで送ると、開いた人は入れなくても同じ中身になり、写真を撮るだけで送れます。</p>
 </section>
 </main>
 
