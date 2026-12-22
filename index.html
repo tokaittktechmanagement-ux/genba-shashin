@@ -64,6 +64,7 @@ body[data-m=genba] .m-sekou,body[data-m=sekou] .m-genba{display:none!important}
 .lb input{margin-top:2px;font-weight:400}
 .slot .cn,.slot .zm{position:absolute;min-height:30px;padding:0 8px;font-size:13px;z-index:1;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;border:0}
 .slot .cn{top:84px;right:4px}
+.slot .stg{display:block;min-height:32px;padding:0 12px;margin:0 0 6px;font-size:13px;border-radius:8px;background:#0f766e;color:#fff;border:0}
 .slot .nb{min-height:32px;padding:0 12px;margin:0 0 6px;font-size:13px;border-radius:8px;background:#334155;color:#fff;border:0}
 .slot .nb.off{background:#b45309}
 body.nokb .kbOnly{display:none!important}   /* 紙の看板のときは、電子看板にしか使わない欄・メモを隠す（2026-12-22 水野さん） */
@@ -167,6 +168,9 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
   <p class="hint">下の「▾リストからえらぶ」で入れるか、上の欄に打つ。リストにないものは打てば、次から前に入れたものとしてリストに出ます。</p>
   <p class="lb">何本目？（写真帳用。看板には出ない。なくてもいい）</p>
   <div class="chips" id="sHon"></div>
+<p class="lb" style="margin-top:10px">撮り方（同じ看板で続けて撮る）</p>
+<div class="chips" id="sPat"></div>
+<p class="hint">撮った順に「挿入前・挿入後・圧縮後」などの名前がつきます。ちがうときは、写真の下のボタンを押して直せます。</p>
  </div>
  <label class="lb" style="margin-top:12px">工事内容（何の作業か）<input type="text" id="sTaisho" placeholder="FB取替、き電線圧縮、除草 など" maxlength="40" list="dlTaisho"></label>
  <label class="lb kbOnly" id="sMemoBox">ひとことメモ（なくてもいい）<input type="text" id="sMemo" placeholder="例：ダンプ、バックホウ" maxlength="40"></label>
@@ -491,11 +495,17 @@ function drawKanban(){
 function chips(id,list,get,set){const el=$(id);el.innerHTML="";list.forEach(([v,lb])=>{const b=document.createElement("button");b.textContent=lb;
   b.setAttribute("aria-pressed",get()===v);b.onclick=()=>{set(v);drawSekou();};el.appendChild(b);});}
 const isAss=()=>sCat==="asshuku";
+// 圧縮の撮り方（2026-12-22 水野さん）：同じ看板で 挿入前→挿入後→圧縮後 が基本。圧縮後だけ／バラシから もある。写真帳はこの順に1ページ2枚
+const STAGES=["バラシ","挿入前","挿入後","圧縮後"],STAGE_CODE={"バラシ":"バ","挿入前":"前","挿入後":"後","圧縮後":"圧"};   // Google には写真1枚につき1字で送る（amae）
+const PATS=[["kihon","基本（挿入前・挿入後・圧縮後）",["挿入前","挿入後","圧縮後"]],["ato","圧縮後だけ",["圧縮後"]],["bara","バラシから（バラシ・挿入前・挿入後・圧縮後）",["バラシ","挿入前","挿入後","圧縮後"]]];
+let sPat=PATS.some(x=>x[0]===localStorage.getItem("genbaSPat"))?localStorage.getItem("genbaSPat"):"kihon";
+function stageAt(i){const l=PATS.find(x=>x[0]===sPat)[2];return l[Math.min(i,l.length-1)];}
 function drawSekou(){
   chips("sCat",CATS,()=>sCat,v=>{sCat=v;});
   chips("sMaeato",[["施工前","施工前"],["施工後","施工後"]],()=>sMaeato,v=>{sMaeato=v;});
   chips("sSub",SUBS.map(s=>[s,s]),()=>sSub,v=>{sSub=v;});
   chips("sHon",[[0,"なし"],...[...MARU.slice(0,8)].map((c,i)=>[i+1,c+"本目"])],()=>sHon,v=>{sHon=v;});
+  chips("sPat",PATS.map(x=>[x[0],x[1]]),()=>sPat,v=>{sPat=v;localStorage.setItem("genbaSPat",v);sShots.forEach((p,i)=>p.stage=stageAt(i));});
   chips("sKukanC",KUKAN.map(k=>[k,k]),()=>val("sKukan"),v=>{$("sKukan").value=v;localStorage.setItem("genbaS_sKukan",v);});
   $("sSeika").hidden=sCat!=="seika";$("sKiroku").hidden=sCat!=="kiroku";
   $("sAsshuku").hidden=!isAss();
@@ -506,24 +516,26 @@ function drawSekou(){
 function drawShots(){
   const el=$("sShots");el.innerHTML="";const spec=denshi?sekouSpec():null;
   sShots.forEach((p,i)=>{const b=document.createElement("div");b.className="slot has";const sp=spec&&!p.noBoard?spec:null;const src=sp?previewOf(p,sp):p.url;
-    b.innerHTML=`<img src="${src}" alt="${i+1}枚目"><span class="nm">${i+1}枚目</span>`+(p.shot?`<span class="dt">撮影 ${+p.shot.d.slice(5,7)}/${+p.shot.d.slice(8)} ${p.shot.t}</span>`:"")+`<button class="x" aria-label="${i+1}枚目をやめる">✕</button>`+
+    if(!p.stage)p.stage=stageAt(i);
+    b.innerHTML=`<img src="${src}" alt="${i+1}枚目"><span class="nm">${i+1}枚目</span>`+(isAss()?`<button class="stg" aria-label="${i+1}枚目は何の写真か（押すと変わる）">${p.stage}</button>`:"")+(p.shot?`<span class="dt">撮影 ${+p.shot.d.slice(5,7)}/${+p.shot.d.slice(8)} ${p.shot.t}</span>`:"")+`<button class="x" aria-label="${i+1}枚目をやめる">✕</button>`+
       (spec?`<button class="nb${p.noBoard?" off":""}" aria-label="この写真に看板を入れるか">${p.noBoard?"看板なし":"看板あり"}</button>`:"")+
       (sp?`<button class="zm" aria-label="大きく見る">🔍</button><button class="sz" aria-label="看板の大きさを変える">${psize(p)}</button><button class="cn" aria-label="看板の場所を変える">${cnLabel(p)}</button>`:"");
     b.querySelector(".x").onclick=()=>{URL.revokeObjectURL(p.url);sShots.splice(i,1);drawShots();};
+    if(isAss())b.querySelector(".stg").onclick=()=>{p.stage=STAGES[(STAGES.indexOf(p.stage)+1)%STAGES.length];drawShots();};
     if(spec)b.querySelector(".nb").onclick=()=>{p.noBoard=!p.noBoard;drawShots();};   // 写真ごとに看板を入れる・入れない（紙の看板が写っているデジカメの写真など。2026-12-21 水野さん）
     if(sp){b.querySelector(".cn").onclick=()=>{nextCorner(p);drawShots();};b.querySelector(".sz").onclick=()=>{nextSize(p);drawShots();};
       const z=()=>zoom(p,sekouSpec,drawShots);b.querySelector(".zm").onclick=z;b.querySelector("img").onclick=z;}
     el.appendChild(b);});
 }
 $("sShoot").onclick=()=>{if(sShots.length>=10){$("msg").textContent="1回に送れるのは10枚まで。いったん送ってから続きを撮ってください。";return;}$("sFile").click();};
-$("sFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const p={file:f,url:URL.createObjectURL(f),corner:sShots.length?sShots[sShots.length-1].corner:"右下"};
+$("sFile").onchange=e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const p={file:f,url:URL.createObjectURL(f),corner:sShots.length?sShots[sShots.length-1].corner:"右下",stage:stageAt(sShots.length)};
   sShots.push(p);drawShots();$("msg").textContent="";loadPhoto(p).then(drawShots).catch(()=>{});};
 // デジカメ・パソコンの写真をまとめてえらぶ（2026-12-21 水野さん。RICOH の RIMG….JPG など）。撮影日時は写真の中（Exif）から読む
 $("sPick").onclick=()=>{if(sShots.length>=10){$("msg").textContent="1回に送れるのは10枚まで。いったん送ってから続きをえらんでください。";return;}$("sPickFile").click();};
 $("sPickFile").onchange=e=>{const fs=[...e.target.files].sort((a,b)=>a.name.localeCompare(b.name,"ja",{numeric:true}));e.target.value="";if(!fs.length)return;
   const room=10-sShots.length,use=fs.slice(0,room);
   const nb=sShots.length?!!sShots[sShots.length-1].noBoard:false,cn=sShots.length?sShots[sShots.length-1].corner:"右下";
-  use.forEach(f=>{const p={file:f,url:URL.createObjectURL(f),corner:cn,noBoard:nb};sShots.push(p);
+  use.forEach(f=>{const p={file:f,url:URL.createObjectURL(f),corner:cn,noBoard:nb,stage:stageAt(sShots.length)};sShots.push(p);
     loadPhoto(p).then(drawShots).catch(()=>{});readShot(f).then(t=>{if(t){p.shot=t;drawShots();checkShotDay();}});});
   drawShots();$("msg").textContent=fs.length>room?`1回に送れるのは10枚までなので、はじめの${room}枚だけ入れました。送ったあと、残りをえらんでください。`:"";};
 function readShot(f){return f.slice(0,262144).arrayBuffer().then(buf=>{const v=new DataView(buf);if(v.byteLength<4||v.getUint16(0)!==0xFFD8)return null;let o=2;
@@ -607,7 +619,7 @@ async function sendSekou(){
   const spec=denshi?sekouSpec():null;
   const [y,m,d]=$("day").value.split("-").map(Number);
   const text=["【施工記録】"+`${m}/${d} ${jikan}`,"工事："+kLabel(koji)+(koji[0]?"（"+koji[0]+"）":"")].concat(nendo?["年度：令"+nendo.slice(1)+"年度"]:[],
-    ["場所："+placeText(),"写真："+CATS.find(c=>c[0]===sCat)[1].replace(/（.*/,"")+"・"+catName()+(ass&&sHon?`（${MARU[sHon-1]}本目）`:"")+"　"+sShots.length+"枚",
+    ["場所："+placeText(),"写真："+CATS.find(c=>c[0]===sCat)[1].replace(/（.*/,"")+"・"+catName()+(ass&&sHon?`（${MARU[sHon-1]}本目）`:"")+"　"+sShots.length+"枚"+(ass?"（"+sShots.map((p,i)=>p.stage||stageAt(i)).join("→")+"）":""),
      "工事内容："+(val("sTaisho")||"―"),"看板："+(denshi?"電子看板あり（"+company+(!isAss()&&!dayOn()?"・施工日なし":"")+"）"+(sShots.some(p=>p.noBoard)?`・うち${sShots.filter(p=>p.noBoard).length}枚は看板なし`:""):"なし"),"送った人："+me.name]).join("\n");
   if(!GAS_URL){show("<b>試作なので、まだ送っていません。</b>",text);return;}
   busy=true;$("sendBtn").disabled=true;$("msg").textContent="送っています…（写真が多いと少しかかります）";
@@ -616,7 +628,7 @@ async function sendSekou(){
     const body={key:KEY,mode:"sekou",who:me.name,userId:me.id,kojiNo:koji[0],kojiName:koji[1],gise:koji[2]||"",day:$("day").value,jikan,nendo,
       km:val("sKm"),pole:val("sPole"),cat:sCat==="asshuku"?"kiroku":sCat,sub:sCat==="seika"?sMaeato:sCat==="asshuku"?"圧縮":sCat==="kiroku"?sSub:"",taisho:val("sTaisho"),memo:($("sMemoBox").hidden||!denshi)?"":val("sMemo"),
       hon:ass&&sHon?sHon:"",densen:ass?[val("sDensen"),val("sDensen2")].filter(Boolean).join(" "):"",kan:ass&&denshi?[val("sKan"),val("sKan2")].filter(Boolean).join(" "):"",
-      sekinin:ass&&denshi?val("sSekinin"):"",kukan:ass&&denshi?val("sKukan"):"",amae:"",board:spec?boardText(spec):"",denshi:denshi?"あり":"なし",company,kojiFull:fullNo(koji),photos};
+      sekinin:ass&&denshi?val("sSekinin"):"",kukan:ass&&denshi?val("sKukan"):"",amae:ass?sShots.map((p,i)=>STAGE_CODE[p.stage||stageAt(i)]).join(""):"",board:spec?boardText(spec):"",denshi:denshi?"あり":"なし",company,kojiFull:fullNo(koji),photos};
     const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
     const j=await r.json();
     if(!j.ok)throw new Error(j.why||"受け取り口でエラー");
