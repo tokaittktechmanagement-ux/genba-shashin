@@ -66,6 +66,7 @@ body[data-m=genba] .m-sekou,body[data-m=sekou] .m-genba{display:none!important}
 .slot .cn{top:84px;right:4px}
 .slot .nb{min-height:32px;padding:0 12px;margin:0 0 6px;font-size:13px;border-radius:8px;background:#334155;color:#fff;border:0}
 .slot .nb.off{background:#b45309}
+body.nokb .kbOnly{display:none!important}   /* 紙の看板のときは、電子看板にしか使わない欄・メモを隠す（2026-12-22 水野さん） */
 #sDayBtn{display:none;min-height:36px;padding:0 14px;margin:0 0 6px;font-size:14px;border-radius:8px;background:#334155;color:#fff;border:0}
 #sDayBtn.off{background:#b45309}
 .slot .dt{font-size:12px;color:#555;padding:0 4px 4px}
@@ -152,23 +153,23 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  </div>
  <div id="sAsshuku" hidden>
   <p class="step" style="margin-top:12px">圧縮のこと（圧縮看板と同じ項目）</p>
-  <p class="lb">区間</p>
+  <div class="kbOnly"><p class="lb">区間</p>
   <div class="chips" id="sKukanC"></div>
-  <input type="text" id="sKukan" placeholder="ほかの区間はここに（例：米原～京都）" maxlength="30" style="margin-top:6px">
+  <input type="text" id="sKukan" placeholder="ほかの区間はここに（例：米原～京都）" maxlength="30" style="margin-top:6px"></div>
   <p class="hint">電柱番号は上の③に入れる。</p>
-  <label class="lb">圧縮責任者<input type="text" id="sSekinin" placeholder="名前" maxlength="30" list="dlSekinin"></label>
+  <label class="lb kbOnly">圧縮責任者<input type="text" id="sSekinin" placeholder="名前" maxlength="30" list="dlSekinin"></label>
   <p class="lb">電線種別（上の段・下の段）</p>
   <div class="row2" style="margin-top:0"><input type="text" id="sDensen" placeholder="亜鉛メッキ鋼より線" maxlength="30" list="dlDensen"><input type="text" id="sDensen2" placeholder="ST135mm2" maxlength="20" list="dlSize"></div>
   <div class="row2 pick"><select id="pDensen" aria-label="電線種別（上の段）をリストからえらぶ"></select><select id="pDensen2" aria-label="電線種別（下の段）をリストからえらぶ"></select></div>
-  <p class="lb">接続管種別（上の段・下の段）</p>
+  <div class="kbOnly"><p class="lb">接続管種別（上の段・下の段）</p>
   <div class="row2" style="margin-top:0"><input type="text" id="sKan" placeholder="引留クランプ" maxlength="30" list="dlKan"><input type="text" id="sKan2" placeholder="ST135mm2" maxlength="20" list="dlSize"></div>
-  <div class="row2 pick"><select id="pKan" aria-label="接続管種別（上の段）をリストからえらぶ"></select><select id="pKan2" aria-label="接続管種別（下の段）をリストからえらぶ"></select></div>
+  <div class="row2 pick"><select id="pKan" aria-label="接続管種別（上の段）をリストからえらぶ"></select><select id="pKan2" aria-label="接続管種別（下の段）をリストからえらぶ"></select></div></div>
   <p class="hint">下の「▾リストからえらぶ」で入れるか、上の欄に打つ。リストにないものは打てば、次から前に入れたものとしてリストに出ます。</p>
   <p class="lb">何本目？（写真帳用。看板には出ない。なくてもいい）</p>
   <div class="chips" id="sHon"></div>
  </div>
  <label class="lb" style="margin-top:12px">工事内容（何の作業か）<input type="text" id="sTaisho" placeholder="FB取替、き電線圧縮、除草 など" maxlength="40" list="dlTaisho"></label>
- <label class="lb" id="sMemoBox">ひとことメモ（なくてもいい）<input type="text" id="sMemo" placeholder="例：ダンプ、バックホウ" maxlength="40"></label>
+ <label class="lb kbOnly" id="sMemoBox">ひとことメモ（なくてもいい）<input type="text" id="sMemo" placeholder="例：ダンプ、バックホウ" maxlength="40"></label>
  <datalist id="dlTaisho"></datalist><datalist id="dlDensen"></datalist><datalist id="dlKan"></datalist><datalist id="dlSize"></datalist><datalist id="dlSekinin"></datalist>
 </section>
 
@@ -480,7 +481,7 @@ function drawKanban(){
     b.onclick=()=>{denshi=v;localStorage.setItem("genbaDenshi",v?"1":"0");drawKanban();refresh();};dn.appendChild(b);});
   $("denshiHint").textContent=denshi?(mode==="sekou"?"写真に看板を焼きこみます（元の写真も会社に残ります）。":"工具チェックの写真に看板を焼きこみます（ＩＤカード・ローラーには入りません）。")
     :"写真に看板は入れません。紙の看板を写して撮ってください。";
-  $("kanbanBox").hidden=!denshi;
+  $("kanbanBox").hidden=!denshi;document.body.classList.toggle("nokb",!denshi);
   const co=$("company");co.innerHTML="";
   COMPANIES.forEach(n=>{const b=document.createElement("button");b.textContent=n;b.setAttribute("aria-pressed",company===n);
     b.onclick=()=>{company=n;localStorage.setItem("genbaCompany",n);drawKanban();refresh();};co.appendChild(b);});
@@ -613,9 +614,9 @@ async function sendSekou(){
   try{
     const photos=[];for(const p of sShots)photos.push(await burn(p,p.noBoard?null:spec));
     const body={key:KEY,mode:"sekou",who:me.name,userId:me.id,kojiNo:koji[0],kojiName:koji[1],gise:koji[2]||"",day:$("day").value,jikan,nendo,
-      km:val("sKm"),pole:val("sPole"),cat:sCat==="asshuku"?"kiroku":sCat,sub:sCat==="seika"?sMaeato:sCat==="asshuku"?"圧縮":sCat==="kiroku"?sSub:"",taisho:val("sTaisho"),memo:$("sMemoBox").hidden?"":val("sMemo"),
-      hon:ass&&sHon?sHon:"",densen:ass?[val("sDensen"),val("sDensen2")].filter(Boolean).join(" "):"",kan:ass?[val("sKan"),val("sKan2")].filter(Boolean).join(" "):"",
-      sekinin:ass?val("sSekinin"):"",kukan:ass?val("sKukan"):"",amae:"",board:spec?boardText(spec):"",denshi:denshi?"あり":"なし",company,kojiFull:fullNo(koji),photos};
+      km:val("sKm"),pole:val("sPole"),cat:sCat==="asshuku"?"kiroku":sCat,sub:sCat==="seika"?sMaeato:sCat==="asshuku"?"圧縮":sCat==="kiroku"?sSub:"",taisho:val("sTaisho"),memo:($("sMemoBox").hidden||!denshi)?"":val("sMemo"),
+      hon:ass&&sHon?sHon:"",densen:ass?[val("sDensen"),val("sDensen2")].filter(Boolean).join(" "):"",kan:ass&&denshi?[val("sKan"),val("sKan2")].filter(Boolean).join(" "):"",
+      sekinin:ass&&denshi?val("sSekinin"):"",kukan:ass&&denshi?val("sKukan"):"",amae:"",board:spec?boardText(spec):"",denshi:denshi?"あり":"なし",company,kojiFull:fullNo(koji),photos};
     const r=await fetch(GAS_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(body)});
     const j=await r.json();
     if(!j.ok)throw new Error(j.why||"受け取り口でエラー");
