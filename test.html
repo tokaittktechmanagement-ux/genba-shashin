@@ -68,6 +68,8 @@ body[data-m=genba] .m-sekou,body[data-m=sekou] .m-genba{display:none!important}
 .slot .nb{min-height:32px;padding:0 12px;margin:0 0 6px;font-size:13px;border-radius:8px;background:#334155;color:#fff;border:0}
 .slot .nb.off{background:#b45309}
 body.nokb .kbOnly{display:none!important}   /* 紙の看板のときは、電子看板にしか使わない欄・メモを隠す（2026-12-22 水野さん） */
+#sShare{display:block;width:100%;min-height:48px;font-size:16px;font-weight:700;border-radius:10px;background:#fff;color:#0f766e;border:2px solid #0f766e}
+#sharedNote{background:#ecfdf5;border:2px solid #0f766e;border-radius:10px;padding:10px 12px;margin:8px 0;font-weight:700;color:#064e3b}
 #sDayBtn{display:none;min-height:36px;padding:0 14px;margin:0 0 6px;font-size:14px;border-radius:8px;background:#334155;color:#fff;border:0}
 #sDayBtn.off{background:#b45309}
 .slot .dt{font-size:12px;color:#555;padding:0 4px 4px}
@@ -89,6 +91,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 <main>
 <h1>現場写真（試し用）</h1>
 <p class="sub">何の写真かのボタンを押して撮って、送るだけ。<br>会社のパソコンで、いつもの台帳の形にして印刷します。</p>
+<p id="sharedNote" hidden></p>
 
 <div class="chips mode" id="mode">
  <button data-m="genba">工具・ローラー・ＩＤカード</button>
@@ -175,6 +178,11 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
  <label class="lb" style="margin-top:12px">工事内容（何の作業か）<input type="text" id="sTaisho" placeholder="FB取替、き電線圧縮、除草 など" maxlength="40" list="dlTaisho"></label>
  <label class="lb kbOnly" id="sMemoBox">ひとことメモ（なくてもいい）<input type="text" id="sMemo" placeholder="例：ダンプ、バックホウ" maxlength="40"></label>
  <datalist id="dlTaisho"></datalist><datalist id="dlDensen"></datalist><datalist id="dlKan"></datalist><datalist id="dlSize"></datalist><datalist id="dlSekinin"></datalist>
+</section>
+
+<section class="pan m-sekou">
+ <button type="button" id="sShare">📤 この看板を配る（入れた中身をリンクで送る）</button>
+ <p class="hint" id="sShareMsg">ここまで入れた中身（工事・施工日・場所・何の写真か・工事内容・圧縮の項目など）がリンクになります。LINE WORKS などで送ると、開いた人は入れなくても同じ中身になり、写真を撮るだけで送れます。</p>
 </section>
 
 <section class="pan m-sekou">
@@ -644,6 +652,43 @@ async function sendSekou(){
 // 翌日/昼・施工日・工事を変えたら看板も直す
 $("jikan").addEventListener("click",()=>refresh());$("day").addEventListener("change",()=>{drawSekouPair();refresh();});$("koji").addEventListener("click",()=>refresh());
 setMode(mode);drawSekou();
+
+// --- 看板を配る（2026-12-22 水野さん：だれでも作れて、1人が入れればほかの人は入れなくていい）---
+// 入れた中身を リンクの # のうしろ に入れる（Google にもパソコンにも送らない）。開いた人のアプリに同じ中身が入る
+const SHARE_IDS=["sKm","sPole","sTaisho","sMemo","sKukan","sSekinin","sDensen","sDensen2","sKan","sKan2"];
+$("sShare").onclick=async()=>{
+  const sm=$("sShareMsg");
+  if(!koji){sm.textContent="先に「① どの工事？」をえらんでください。";return;}
+  const o={v:1,from:me.name,k:koji,d:$("day").value,j:jikan,n:nendo,de:denshi?1:0,co:company,sd:dayOn()?1:0,c:sCat,ma:sMaeato,su:sSub,h:sHon,pa:sPat,f:{}};
+  SHARE_IDS.forEach(id=>{if(val(id))o.f[id]=val(id);});
+  const url=location.href.split("#")[0]+"#kb="+encodeURIComponent(JSON.stringify(o));
+  const what=[kLabel(koji),placeText(),catName()||"",val("sTaisho")].filter(Boolean).join("・");
+  const text="【施工記録の看板】"+what+"\nこのリンクを開くと、看板の中身が入ります。写真を撮って送るだけでOK。";
+  try{if(navigator.share){await navigator.share({title:"施工記録の看板",text,url});return;}}catch(e){if(e&&e.name==="AbortError")return;}
+  try{await navigator.clipboard.writeText(text+"\n"+url);sm.textContent="リンクをコピーしました。LINE WORKS などに貼りつけて送ってください。";}
+  catch(e){prompt("このリンクをコピーして送ってください",url);}
+};
+function applyShared(){
+  const m=location.hash.match(/^#kb=(.+)$/);if(!m)return;
+  let o;try{o=JSON.parse(decodeURIComponent(m[1]));}catch(e){return;}
+  history.replaceState(null,"",location.pathname+location.search);   // 2回入らないように # を消す
+  const k=KOJI.find(x=>o.k&&x[0]===o.k[0]&&x[1]===o.k[1]&&(x[2]||"")===(o.k[2]||""));
+  if(k)pickKoji(k);
+  if(o.d){$("day").value=o.d;drawNendo();}
+  if(o.n){nendo=o.n;drawNendo();}
+  if(o.j){jikan=o.j;[...$("jikan").children].forEach(x=>x.setAttribute("aria-pressed",x.textContent===o.j));}
+  denshi=!!o.de;localStorage.setItem("genbaDenshi",denshi?"1":"0");
+  if(o.co&&COMPANIES.includes(o.co)){company=o.co;localStorage.setItem("genbaCompany",o.co);}
+  localStorage.setItem("genbaSDay",o.sd?"1":"0");
+  sCat=o.c||"";sMaeato=o.ma||"";sSub=o.su||"";sHon=+o.h||0;
+  if(PATS.some(x=>x[0]===o.pa)){sPat=o.pa;localStorage.setItem("genbaSPat",o.pa);}
+  SHARE_IDS.forEach(id=>{const v=(o.f&&o.f[id])||"";$(id).value=v;if(KEEP.includes(id))localStorage.setItem("genbaS_"+id,v);});
+  setMode("sekou");drawKanban();drawSekou();drawDayBtn();
+  const nt=$("sharedNote");nt.hidden=false;
+  nt.textContent="📥 "+(o.from?o.from+"さんの":"")+"看板の中身を入れました。下でたしかめて、写真を撮って送ってください。"+(k?"":"（工事が見つからなかったので、① をえらんでください）");
+}
+applyShared();
+window.addEventListener("hashchange",applyShared);
 </script>
 </body>
 </html>
