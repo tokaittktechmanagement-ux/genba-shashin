@@ -136,12 +136,10 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
 </section>
 
 <section class="pan m-sekou">
- <p class="step">③ 場所（どちらか1つは入れる）</p>
- <div class="row2" style="margin-top:0">
-  <label class="lb">キロ程<input type="text" id="sKm" placeholder="397k180" inputmode="text" maxlength="20"></label>
-  <label class="lb">電柱番号<input type="text" id="sPole" placeholder="40-308-1" maxlength="30"></label>
- </div>
- <p class="hint">キロ程は「397k180」のように。電柱番号は平面図の番号（41-防216-2 など）。</p>
+ <p class="step">③ 場所</p>
+ <input type="text" id="sPole" placeholder="例：40-308-1、397k180、大府RS" maxlength="30" aria-label="場所">
+ <input type="hidden" id="sKm">
+ <p class="hint">電柱番号（平面図の番号。41-防216-2 など）、キロ程（397k180 のように）、駅・変電所の名前など、場所がわかるものを1つ入れる。圧縮は電柱番号を入れる。</p>
 </section>
 
 <section class="pan m-sekou">
@@ -169,7 +167,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
   <div class="kbOnly"><p class="lb">区間</p>
   <div class="chips" id="sKukanC"></div>
   <input type="text" id="sKukan" placeholder="ほかの区間はここに（例：米原～京都）" maxlength="30" style="margin-top:6px"></div>
-  <p class="hint">電柱番号は上の③に入れる。</p>
+  <p class="hint">電柱番号は上の「③ 場所」に入れる。</p>
   <label class="lb kbOnly">圧縮責任者<input type="text" id="sSekinin" placeholder="名前" maxlength="30" list="dlSekinin"></label>
   <p class="lb">電線種別（上の段・下の段）</p>
   <div class="row2" style="margin-top:0"><input type="text" id="sDensen" placeholder="亜鉛メッキ鋼より線" maxlength="30" list="dlDensen"><input type="text" id="sDensen2" placeholder="ST135mm2" maxlength="20" list="dlSize"></div>
@@ -568,6 +566,8 @@ const KEEP=["sKm","sPole","sTaisho","sKukan","sSekinin","sDensen","sDensen2","sK
 KEEP.forEach(id=>{$(id).value=localStorage.getItem("genbaS_"+id)||"";$(id).addEventListener("input",()=>{localStorage.setItem("genbaS_"+id,$(id).value.trim());$("msg").textContent="";
   if(id==="sKukan")chips("sKukanC",KUKAN.map(k=>[k,k]),()=>val("sKukan"),v=>{$("sKukan").value=v;localStorage.setItem("genbaS_sKukan",v);});
   if(id==="sKm"||id==="sPole"||id==="sTaisho")drawSekouPair();refresh();});});
+// 場所は1つの欄にした（2026-12-22 水野さん）。前にキロ程の欄に入れていたものは、場所の欄にうつす
+if(val("sKm")){if(!val("sPole")){$("sPole").value=val("sKm");localStorage.setItem("genbaS_sPole",val("sKm"));}$("sKm").value="";localStorage.removeItem("genbaS_sKm");}
 function drawSekouPair(){if(sCat==="seika"){const s=pairSent();$("sPair").textContent=`このスマホから：施工前 ${s.includes("施工前")?"✓送った":"まだ"}／施工後 ${s.includes("施工後")?"✓送った":"まだ"}（同じ日・工事・場所・工事内容で）`;}}
 $("sMemo").oninput=()=>refresh();
 // 前に入れたものをえらべるように
@@ -617,13 +617,13 @@ async function sendSekou(){
   if(!$("day").value)why.push("施工日");
   if(!jikan)why.push("翌日か昼か");
   if(!$("nendoBox").hidden&&!nendo)why.push("年度（3月だけ）");
-  if(!val("sKm")&&!val("sPole"))why.push("場所（キロ程か電柱番号）");
+  if(!val("sKm")&&!val("sPole"))why.push("場所");
   if(!sCat)why.push("何の写真か");
   if(sCat==="seika"&&!sMaeato)why.push("施工前か施工後か");
   if(sCat==="seika"&&!val("sTaisho"))why.push("工事内容");
   if(sCat==="kiroku"&&!sSub)why.push("何の記録か");
   const ass=isAss();
-  if(ass){if(!val("sPole"))why.push("電柱番号");if(!val("sDensen"))why.push("電線種別");
+  if(ass){if(!val("sDensen"))why.push("電線種別");
     if(denshi){if(!val("sKukan"))why.push("区間");if(!val("sSekinin"))why.push("圧縮責任者");if(!val("sKan"))why.push("接続管種別");}}
   if(!sShots.length)why.push("写真");
   if(!me.name)why.push("送る人の名前");
