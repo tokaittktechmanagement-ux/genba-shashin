@@ -66,6 +66,8 @@ body[data-m=genba] .m-sekou,body[data-m=sekou] .m-genba{display:none!important}
 .slot .cn{top:84px;right:4px}
 .slot .nb{min-height:32px;padding:0 12px;margin:0 0 6px;font-size:13px;border-radius:8px;background:#334155;color:#fff;border:0}
 .slot .nb.off{background:#b45309}
+#sDayBtn{display:none;min-height:36px;padding:0 14px;margin:0 0 6px;font-size:14px;border-radius:8px;background:#334155;color:#fff;border:0}
+#sDayBtn.off{background:#b45309}
 .slot .dt{font-size:12px;color:#555;padding:0 4px 4px}
 .slot .sz{position:absolute;min-height:30px;padding:0 8px;font-size:13px;z-index:1;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;border:0;top:84px;left:4px}
 #zoomBtns{margin:10px 0 0}
@@ -122,6 +124,7 @@ dialog pre{white-space:pre-wrap;font:14px/1.6 "Noto Sans JP",system-ui,sans-seri
   <div class="chips" id="company"></div>
   <label class="lb m-genba">門扉番号（工具チェックの看板の場所）<input type="text" id="mon" placeholder="例：米原 12" maxlength="30"></label>
   <p class="lb" style="margin-top:10px" id="boardHead">看板の見本</p>
+  <button type="button" id="sDayBtn" aria-label="看板に施工日を入れるか">施工日：あり</button>
   <canvas id="sBoard" style="max-width:100%;border-radius:6px"></canvas>
  </div>
 </section>
@@ -455,7 +458,7 @@ $("dlgClose").onclick=()=>$("dlg").close();
 /* ===== 施工記録（示方書 11.3 の施工記録写真。2026-12-21 水野さん：看板はアプリで焼きこむ・元の写真も残す） ===== */
 let mode=localStorage.getItem("genbaMode")==="sekou"?"sekou":"genba";
 function setMode(m){mode=m;localStorage.setItem("genbaMode",m);document.body.dataset.m=m;
-  [...$("mode").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));$("msg").textContent="";drawKanban();}
+  [...$("mode").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));$("msg").textContent="";drawKanban();drawDayBtn();}
 [...$("mode").children].forEach(b=>b.onclick=()=>setMode(b.dataset.m));
 
 // 「圧縮」は作業中・成果物と同じ並びのボタン（2026-12-21 水野さん）。送るときは今までどおり 施工記録・圧縮（cat:kiroku, sub:圧縮）
@@ -563,12 +566,17 @@ function sekouSpec(){
   if(isAss())return {type:"asshuku",no:fullNo(koji),kukan:val("sKukan"),pole:val("sPole"),sekinin:val("sSekinin"),densen:[val("sDensen"),val("sDensen2")],kan:[val("sKan"),val("sKan2")],company};
   const t=val("sTaisho"),memo=val("sMemo");
   const obj=sCat==="seika"?(t+(sMaeato?`（${sMaeato}）`:"")):sCat==="sagyo"?(t?t+"（作業中）":"作業中"):[sSub==="その他"?"":sSub,t,memo].filter(Boolean).join("　");   // その他 は看板に出さない（空白。入れた工事内容・メモだけ。2026-12-21 水野さん）
-  return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["場所",placeText()],["工事内容",obj],["施工日",dayText()],["施工会社",company]]};
+  return {type:"list",lines:[["工事番号",fullNo(koji)],["工事件名",koji?kLabel(koji):""],["場所",placeText()],["工事内容",obj],...(dayOn()?[["施工日",dayText()]]:[]),["施工会社",company]]};
 }
+// 看板に施工日を入れる・入れない（2026-12-22 水野さん）。この写真の送り全部に効く。えらんだのは覚えておく
+function dayOn(){return localStorage.getItem("genbaSDay")!=="0";}
+function drawDayBtn(){const e=$("sDayBtn");if(!e)return;e.style.display=(mode==="sekou"&&!isAss())?"block":"none";e.textContent="施工日："+(dayOn()?"あり":"なし");e.classList.toggle("off",!dayOn());}
+$("sDayBtn").onclick=()=>{localStorage.setItem("genbaSDay",dayOn()?"0":"1");drawBoard();drawShots();};
 // 看板の見本（電子看板 あり のとき）
 function drawBoard(){
   if(!denshi)return;
   const spec=mode==="sekou"?sekouSpec():toolSpec("前");
+  drawDayBtn();
   $("boardHead").textContent=mode==="sekou"?(isAss()?"看板の見本（圧縮看板）":"看板の見本"):"看板の見本（工具チェック「前」。「後」は 搬出後）";
   const bc=boardFor(spec,1600,1200),c=$("sBoard");c.width=bc.width;c.height=bc.height;c.getContext("2d").drawImage(bc,0,0);
 }
@@ -599,7 +607,7 @@ async function sendSekou(){
   const [y,m,d]=$("day").value.split("-").map(Number);
   const text=["【施工記録】"+`${m}/${d} ${jikan}`,"工事："+kLabel(koji)+(koji[0]?"（"+koji[0]+"）":"")].concat(nendo?["年度：令"+nendo.slice(1)+"年度"]:[],
     ["場所："+placeText(),"写真："+CATS.find(c=>c[0]===sCat)[1].replace(/（.*/,"")+"・"+catName()+(ass&&sHon?`（${MARU[sHon-1]}本目）`:"")+"　"+sShots.length+"枚",
-     "工事内容："+(val("sTaisho")||"―"),"看板："+(denshi?"電子看板あり（"+company+"）"+(sShots.some(p=>p.noBoard)?`・うち${sShots.filter(p=>p.noBoard).length}枚は看板なし`:""):"なし"),"送った人："+me.name]).join("\n");
+     "工事内容："+(val("sTaisho")||"―"),"看板："+(denshi?"電子看板あり（"+company+(!isAss()&&!dayOn()?"・施工日なし":"")+"）"+(sShots.some(p=>p.noBoard)?`・うち${sShots.filter(p=>p.noBoard).length}枚は看板なし`:""):"なし"),"送った人："+me.name]).join("\n");
   if(!GAS_URL){show("<b>試作なので、まだ送っていません。</b>",text);return;}
   busy=true;$("sendBtn").disabled=true;$("msg").textContent="送っています…（写真が多いと少しかかります）";
   try{
