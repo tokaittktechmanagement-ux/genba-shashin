@@ -373,7 +373,7 @@ drawKoji();
 
 // --- 施工日・翌日/昼 ---
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-$("day").value=iso(new Date());
+$("day").value=iso(new Date(Date.now()-6*36e5));   // 朝6時までは前の日（夜の作業は前の日の日付。2026-12-24 水野さん）
 // 年度（4月〜3月、令和）。施工日が3月のときだけ、今年度か来年度かをえらぶ（入荷伝票と同じ。2026-12-15）
 let nendo="";
 function drawNendo(){
@@ -388,6 +388,7 @@ $("day").onchange=()=>{drawNendo();setKai(1);};
 drawNendo();
 ["翌日","昼"].forEach(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed","false");
   b.onclick=()=>{jikan=v;[...$("jikan").children].forEach(x=>x.setAttribute("aria-pressed",x===b));drawSlots();};$("jikan").appendChild(b);});
+{const h=new Date().getHours(),i=(h>=21||h<6)?0:1;jikan=i?"昼":"翌日";$("jikan").children[i].setAttribute("aria-pressed","true");}   // 21時〜朝6時に開いたら「翌日」、6時〜21時は「昼」をえらんでおく（2026-12-24 水野さん）
 // 何箇所目（同じ日・同じ工事で台帳を分けたいとき。2026-12-20 水野さん）。開くたび・施工日を変えるたびに1箇所目にもどす。4箇所目まで（2026-12-21 水野さん）
 let kai=1;
 function setKai(n){kai=n;[...$("kai").children].forEach((x,i)=>x.setAttribute("aria-pressed",i+1===n));drawSlots();}
