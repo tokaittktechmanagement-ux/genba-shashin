@@ -373,7 +373,7 @@ drawKoji();
 
 // --- 施工日・翌日/昼 ---
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-$("day").value=iso(new Date());
+$("day").value=iso(new Date(Date.now()-6*36e5));   // 朝6時までは前の日（夜の作業は前の日の日付。2026-12-24 水野さん）
 // 年度（4月〜3月、令和）。施工日が3月のときだけ、今年度か来年度かをえらぶ（入荷伝票と同じ。2026-12-15）
 let nendo="";
 function drawNendo(){
