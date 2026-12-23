@@ -388,6 +388,7 @@ $("day").onchange=()=>{drawNendo();setKai(1);};
 drawNendo();
 ["翌日","昼"].forEach(v=>{const b=document.createElement("button");b.textContent=v;b.setAttribute("aria-pressed","false");
   b.onclick=()=>{jikan=v;[...$("jikan").children].forEach(x=>x.setAttribute("aria-pressed",x===b));drawSlots();};$("jikan").appendChild(b);});
+{const h=new Date().getHours();if(h>=21||h<6){jikan="翌日";$("jikan").children[0].setAttribute("aria-pressed","true");}}   // 21時〜朝6時に開いたら「翌日」をえらんでおく（2026-12-24 水野さん）
 // 何箇所目（同じ日・同じ工事で台帳を分けたいとき。2026-12-20 水野さん）。開くたび・施工日を変えるたびに1箇所目にもどす。4箇所目まで（2026-12-21 水野さん）
 let kai=1;
 function setKai(n){kai=n;[...$("kai").children].forEach((x,i)=>x.setAttribute("aria-pressed",i+1===n));drawSlots();}
